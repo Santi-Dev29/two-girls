@@ -1,3 +1,5 @@
+using TwoGirls.Audio;
+using TwoGirls.Data;
 using UnityEngine;
 
 namespace TwoGirls.Interaction
@@ -35,6 +37,7 @@ namespace TwoGirls.Interaction
         {
             if (locked)
             {
+                SoundManager.PlayAt(SoundId.Click, transform.position, 0.6f, 0.7f); // picaporte trabado
                 if (TwoGirls.UI.ScreenMessage.Instance != null) TwoGirls.UI.ScreenMessage.Instance.Show(lockedMessage, 2.5f);
                 return;
             }
@@ -49,9 +52,15 @@ namespace TwoGirls.Interaction
             // Rotar +Y lleva el extremo libre hacia -forward: si "position" está del lado +forward, abre hacia el otro lado.
             float side = Vector3.Dot(transform.forward, position - transform.position);
             targetAngle = side > 0f ? openAngle : -openAngle;
+            SoundManager.PlayAt(SoundId.DoorOpen, transform.position, 1f, Random.Range(0.9f, 1.05f));
         }
 
-        public void Close() => targetAngle = 0f;
+        public void Close()
+        {
+            if (!IsOpen) return;
+            targetAngle = 0f;
+            SoundManager.PlayAt(SoundId.DoorClose, transform.position);
+        }
 
         void Update()
         {

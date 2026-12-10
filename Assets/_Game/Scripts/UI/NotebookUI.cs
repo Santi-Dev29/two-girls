@@ -114,7 +114,7 @@ namespace TwoGirls.UI
                 UIFactory.ListText(answerList, "<i>Todavía no le preguntaste nada a ninguna.</i>", 24, InkSoft);
 
             foreach (var row in Notebook.Rows)
-                AddRow(answerList, row.question.text, row.answerBuzoGris ?? "—", row.answerManta ?? "—");
+                AddRow(answerList, row.label, row.buzoGris?.text ?? "—", row.manta?.text ?? "—");
 
             if (reveal) AddRevealSummary();
         }

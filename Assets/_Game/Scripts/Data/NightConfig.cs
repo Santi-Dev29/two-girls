@@ -19,9 +19,17 @@ namespace TwoGirls.Data
         public int layersPerNight = 5;
         public List<SecretData> secretPool = new List<SecretData>();
 
+        [Tooltip("Pruebas físicas y pedidos de las Sofías.")]
+        public List<TestData> tests = new List<TestData>();
+
         [Header("Acciones por ronda")]
         public int round1Actions = 6;
         public int round2Actions = 5;
+        public int lastHourActions = 3;
+
+        [Header("Las Sofías solas")]
+        [Tooltip("Cada cuántos segundos (mínimo y máximo) una Sofía hace algo por su cuenta durante las rondas.")]
+        public Vector2 ambientEverySeconds = new Vector2(25f, 45f);
 
         [Header("Para probar")]
         [Tooltip("Si está apagado, la copia siempre es la de 'forcedCopy'.")]
@@ -30,6 +38,12 @@ namespace TwoGirls.Data
 
         [Tooltip("0 = al azar. Otro número = siempre el mismo sorteo.")]
         public int seed = 0;
+
+        [Header("Escena 3: Recordar")]
+        [Tooltip("La escena termina sola después de estos segundos...")]
+        public float recallMaxSeconds = 180f;
+        [Tooltip("...o al encontrar esta cantidad de datos (0 = no cuenta). También termina si le hablás a una.")]
+        public int cluesToEndRecall = 5;
 
         [Tooltip("Segundos entre la charla de la llegada y el golpe en la puerta.")]
         public float secondsUntilKnock = 15f;

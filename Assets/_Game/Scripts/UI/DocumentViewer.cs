@@ -1,3 +1,4 @@
+using TwoGirls.Audio;
 using TwoGirls.Core;
 using TwoGirls.Data;
 using UnityEngine;
@@ -69,6 +70,7 @@ namespace TwoGirls.UI
             openedFrame = Time.frameCount;
             PlayerControlLock.Lock(this, showCursor: false);
             panel.Show();
+            SoundManager.Play(SoundId.Paper);
         }
 
         public void Close()
@@ -76,6 +78,7 @@ namespace TwoGirls.UI
             if (!IsOpen) return;
             IsOpen = false;
             panel.Hide();
+            SoundManager.Play(SoundId.Paper, 0.6f, 1.15f);
             PlayerControlLock.Unlock(this);
         }
 

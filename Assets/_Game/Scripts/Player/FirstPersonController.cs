@@ -1,4 +1,6 @@
+using TwoGirls.Audio;
 using TwoGirls.Core;
+using TwoGirls.Data;
 using UnityEngine;
 
 namespace TwoGirls.Player
@@ -45,6 +47,7 @@ namespace TwoGirls.Player
         float verticalVelocity;
         float currentHeight;
         float bobTimer;
+        int lastStep;
         Vector3 bobOffset;
 
         public Camera Camera => playerCamera;
@@ -157,6 +160,15 @@ namespace TwoGirls.Player
             {
                 bobTimer += Time.deltaTime * bobFrequency * (planarSpeed / walkSpeed);
                 float phase = bobTimer * Mathf.PI * 2f;
+
+                // Un paso cada vez que la cabeza llega a su punto más bajo (una vez por ciclo del Sin).
+                int step = Mathf.FloorToInt(bobTimer + 0.25f);
+                if (step != lastStep)
+                {
+                    lastStep = step;
+                    float volume = planarSpeed > walkSpeed * 1.2f ? 0.9f : (planarSpeed < walkSpeed * 0.8f ? 0.35f : 0.6f);
+                    SoundManager.Play(SoundId.Footstep, volume, Random.Range(0.9f, 1.1f));
+                }
                 target = new Vector3(Mathf.Cos(phase * 0.5f) * bobHorizontal, Mathf.Sin(phase) * bobVertical, 0f);
             }
 

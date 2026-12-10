@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using TwoGirls.Audio;
 using TwoGirls.Core;
 using TwoGirls.Data;
 using TwoGirls.Night;
@@ -91,6 +92,7 @@ namespace TwoGirls.UI
 
             if (bootRoutine != null) StopCoroutine(bootRoutine);
             bootRoutine = StartCoroutine(Boot());
+            SoundManager.Play(SoundId.ComputerBoot, 0.7f);
         }
 
         public void Close()
@@ -141,6 +143,7 @@ namespace TwoGirls.UI
 
         void OpenApp(ComputerApp app)
         {
+            SoundManager.Play(SoundId.Click);
             window.SetActive(true);
             windowTitle.text = app.name;
             Clear(entryList);
@@ -169,6 +172,7 @@ namespace TwoGirls.UI
 
         void ShowEntry(ComputerEntry entry)
         {
+            SoundManager.Play(SoundId.Click, 0.5f, 1.2f);
             // Si la entrada tiene foto, la mostramos arriba y bajamos el texto.
             if (float.IsNaN(bodyTopOffset)) bodyTopOffset = entryBody.rectTransform.offsetMax.y;
             bool hasImage = entry.image != null && entryImage != null;

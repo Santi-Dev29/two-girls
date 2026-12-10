@@ -9,17 +9,21 @@ Documento de diseño: https://claude.ai/artifact/Mj5sPQKuCDTE2HSwEhKg4F
 Todo con visuales provisorios (cubos, cápsulas y UI simple). La parte visual y la atmósfera se hacen después.
 
 - **Movimiento** en primera persona, **casa de cubos** e **interacción** con E (hojas, post-its, computadora, puertas, luces).
-- **La noche completa en 7 escenas** (`NightDirector`): la llegada, el segundo golpe, recordar, primera ronda, el apagón, segunda ronda y el amanecer. Con reloj y cartel de cada escena.
+- **"La noche viva": 8 escenas** (`NightDirector`): la llegada, el segundo golpe, recordar, primera ronda, el apagón, segunda ronda, la última hora y el amanecer. Con reloj y cartel de cada escena. Cada escena termina con un evento (golpes, el teléfono, rasguños en la ventana, un audio de WhatsApp, pasos en el techo).
+- **Probar**: además de preguntar, podés hacerle pruebas a cada Sofía (el mate, la canción, el espejo, la foto, la mano). Algunas tienen dos pasos.
+- **Las Sofías hacen cosas solas**: entre acciones llaman, golpean o lloran. En la segunda ronda te piden cosas (agua, una toalla, hablar). Después del apagón una de las dos aparece fuera de su cuarto.
+- **El auto está en la tranquera** y las dos dicen que lo dejaron ahí y las dos tienen llave, así que ya no decide nada.
+- **Sonido provisorio**: lluvia con relámpagos y truenos, pasos, puertas, golpes, papel, computadora, teléfono, rasguños, techo, apagón y golpes de tensión. Todo generado por código (ver "Cambiar los sonidos").
 - **Pistas en capas** (como en el documento de diseño): cada tema (el café, la cicatriz, Mar del Plata, el apodo) tiene varias fuentes en la casa, y alguna puede estar mal (el post-it del novio, la selfie espejada). En cada partida se sortea qué temas entran y hacia dónde apunta la fuente engañosa.
 - **Secreto de la verdadera**: se sortea uno (farmacia, anillo) y la hace mentir en alguna pregunta. La evidencia solo aparece en la casa si ese secreto salió.
-- **Preguntas**: aparecen a medida que encontrás datos. Le hablás a una Sofía por vez, y cada pregunta nueva gasta una acción (6 en la primera ronda, 5 en la segunda). Investigar durante una ronda también gasta.
+- **Preguntas**: aparecen a medida que encontrás datos. Le hablás a una Sofía por vez, y cada pregunta o prueba nueva gasta una acción (6 en la primera ronda, 5 en la segunda y 3 en la última hora). Investigar durante una ronda también gasta.
 - **Libreta (Tab)**: lo que encontraste (clic para marcarlo como dudoso) y las respuestas de cada Sofía lado a lado.
 - **Decisión al amanecer, 4 finales** y la libreta revelada: qué Sofía era la copia, qué fuentes estaban mal y cuál era el secreto.
 
 ## Cómo abrirlo
 
 1. Cloná el repo.
-2. En Unity Hub: **Add > Add project from disk** y elegí la carpeta `two-girls`. Abrilo con Unity 6 (6000.0.x).
+2. En Unity Hub: **Add > Add project from disk** y elegí la carpeta `two-girls`. Abrilo con Unity 6 (6000.6.12f1).
 3. La primera vez Unity importa los paquetes. Si pregunta si querés activar el nuevo Input System, decí que **sí** (se reinicia el editor). El código funciona con los dos sistemas de input igual.
 4. En la barra de menú: **2 Girls > Construir escena de prototipo**. Esto arma la escena `Assets/_Game/Scenes/Prototipo_Casa.unity` y la abre.
 5. Dale **Play**.
@@ -53,9 +57,10 @@ En el editor, Esc suelta el mouse. Hacé clic en la ventana de juego para volver
 2. **El segundo golpe**: a los pocos segundos golpean. Abrí la puerta de entrada y hablale a la Sofía de la manta.
 3. **Recordar**: quedan encerradas en el dormitorio y en el cuarto de huéspedes. Revisá la casa: computadora (escritorio), calendario y post-its (cocina), ticket (mesada), celular (mesa de luz del dormitorio).
 4. **Primera ronda**: entrá a un cuarto y hablale a una. Ahí empiezan las preguntas y las acciones.
-5. **El apagón**: se corta la luz. Andá al galpón (puerta trasera, al este) y subí la térmica. Revisá la guantera del auto.
-6. **Segunda ronda**: más preguntas. Compará en la libreta.
-7. **El amanecer**: elegís a quién dejar afuera y ves el final.
+5. **El apagón**: se corta la luz. Andá al galpón (puerta trasera, al este) y subí la térmica. Al volver, una Sofía no está en su cuarto: buscala por la casa y hablale.
+6. **Segunda ronda**: más preguntas y pruebas, y ahora ellas te piden cosas. Si las atendés gastás una acción, pero se les puede escapar un detalle. El auto está en la tranquera (guantera).
+7. **La última hora**: 3 acciones, última chance. Para la lluvia.
+8. **El amanecer**: elegís a quién dejar afuera y ves el final.
 
 Para probar rápido, F2 salta a la escena siguiente. En `Data/Ejemplos/Noche/NightConfig` podés fijar quién es la copia (`Random Copy` apagado) o una semilla para repetir siempre el mismo sorteo. En la consola se ve qué salió en cada partida.
 
@@ -66,11 +71,14 @@ Assets/_Game/
   Scripts/
     Core/         GameInput (teclas), PlayerControlLock (frena al jugador cuando hay UI), ClueLog (datos encontrados),
                   Notebook (respuestas y datos dudosos)
-    Player/       FirstPersonController
+    Player/       FirstPersonController (con pasos), Flashlight
+    Audio/        SoundManager (reproduce todo, lluvia y truenos), SoundBank (qué archivo usa cada sonido),
+                  PlaceholderSounds (sonidos provisorios hechos por código)
     Interaction/  Interactable (base), PlayerInteractor (rayo + E) y los objetos: Documento, Computadora, Mensaje, Puerta, Interruptor
     Data/         ScriptableObjects: ClueData (dato de la casa), DocumentData, ComputerData, QuestionData,
-                  LayeredClueData (pista en capas), SecretData, NightScript (guion), NightConfig (reglas)
-    Night/        NightDirector (las 7 escenas), NightRun (sorteo y respuestas), SofiaCharacter, ClueAvailability
+                  LayeredClueData (pista en capas), SecretData, TestData (pruebas y pedidos),
+                  NightScript (guion), NightConfig (reglas), NightPhase, SoundId
+    Night/        NightDirector (las 8 escenas), NightRun (sorteo y respuestas), SofiaCharacter, ClueAvailability
     UI/           DocumentViewer, ComputerScreen, DialogueScreen, NotebookUI, DecisionScreen, EndingScreen,
                   NightHUD, ScreenFader, InteractionPromptUI, ScreenMessage, UIPanelAnimator, UIFactory
   Editor/
@@ -90,7 +98,11 @@ Assets/_Game/
 
 **Un secreto nuevo:** **Create > 2 Girls > Secreto de la verdadera**, con sus mentiras (pregunta + respuesta) y su evidencia. Agregalo a `Secret Pool`.
 
-**El guion** (lo que dicen en la llegada, el golpe, el amanecer y los finales) está en `Data/Ejemplos/Noche/Guion_Noche`.
+**Una prueba o un pedido:** **Create > 2 Girls > Prueba**. Escribí cómo reacciona la verdadera y cómo la copia. Si es un pedido de ellas (segunda ronda), tildá `Is Request` y escribí lo que gritan en `Request Call`. Agregala a la lista `Tests` de `NightConfig`.
+
+**El guion** (lo que dicen en la llegada, el golpe, el amanecer, los eventos de cierre de cada escena, las frases sueltas y los finales) está en `Data/Ejemplos/Noche/Guion_Noche`. Cada evento de cierre tiene su sonido y puede cortar la lluvia.
+
+**Cambiar los sonidos:** abrí `Assets/_Game/Data/Audio/BancoDeSonidos`. Hay una fila por sonido: arrastrá un AudioClip real (por ejemplo, uno CC0 de freesound.org) y ajustá el volumen. Si la fila no tiene clip, suena el provisorio. Esta carpeta no se borra con "Reconstruir todo". Para sonar algo desde un script: `SoundManager.Play(SoundId.Knock)` o `SoundManager.PlayAt(SoundId.DoorOpen, posicion)`.
 
 **Un dato (pista) de la casa:** **Create > 2 Girls > Pista (dato de la casa)**. Marcá `Reliable` si la fuente dice la verdad. Se puede poner en un documento, en una entrada de la computadora o en el campo "Clue On Use" de cualquier interactuable. Cuando el jugador la encuentra queda en `ClueLog`.
 
@@ -113,5 +125,5 @@ public class CalendarInteractable : Interactable
 - Más contenido: llegar a unas 12 pistas en capas y 4 secretos, como pide el diseño.
 - Mirar de cerca (clic derecho) para ver manos, cara y ropa.
 - Computadora: búsqueda por palabra y carpetas con contraseña.
-- Visuales, luz, tormenta y sonido. Modelos de Sofía y cinemáticas de los finales.
+- Visuales, luz y tormenta. Sonidos reales en lugar de los provisorios. Modelos de Sofía y cinemáticas de los finales.
 - Pasar la UI a TextMeshPro y prefabs.

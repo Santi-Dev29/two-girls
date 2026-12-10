@@ -47,6 +47,27 @@ namespace TwoGirls.Data
         public string text;
     }
 
+    /// <summary>El evento con el que termina una escena (el teléfono, los rasguños, el audio...).</summary>
+    [Serializable]
+    public class PhaseClosing
+    {
+        public NightPhase phase;
+
+        [TextArea(1, 3)]
+        public string message;
+
+        public List<DialogueLine> lines = new List<DialogueLine>();
+
+        [Tooltip("Dato que se anota solo (por ejemplo, el audio de WhatsApp).")]
+        public ClueData clueGiven;
+
+        [Tooltip("Sonido que acompaña el evento (golpe, teléfono, rasguños...).")]
+        public SoundId sound;
+
+        [Tooltip("Si está tildado, la lluvia para en este evento (el silencio da más miedo).")]
+        public bool stopsRain;
+    }
+
     /// <summary>
     /// El guion de la noche: líneas de cada momento, títulos de las escenas y los textos de los finales.
     /// Todo el texto narrativo está acá para poder reescribirlo sin tocar código.
@@ -77,8 +98,20 @@ namespace TwoGirls.Data
         public List<DialogueLine> duringBlackout = new List<DialogueLine>();
         public string doorOpenMessage = "Una de las puertas está abierta.";
 
-        [Header("Escena 7: El amanecer")]
+        [Header("Escena 5: la Sofía fuera de su cuarto")]
+        [Tooltip("Lo que dice cuando la encontrás fuera del cuarto después del apagón.")]
+        public List<DialogueLine> foundOutsideRoom = new List<DialogueLine>();
+        public string missingMessage = "La puerta está abierta y adentro no hay nadie.";
+
+        [Header("Escena 8: El amanecer")]
         public List<DialogueLine> dawn = new List<DialogueLine>();
+
+        [Header("Eventos de cierre de cada escena")]
+        public List<PhaseClosing> closings = new List<PhaseClosing>();
+
+        [Header("Cosas que hacen solas entre acciones")]
+        [Tooltip("Usá {nombre} para el nombre de la Sofía. Ej: {nombre} golpea la puerta.")]
+        public List<string> ambient = new List<string>();
 
         [Header("Finales")]
         public List<EndingText> endings = new List<EndingText>();
@@ -97,5 +130,7 @@ namespace TwoGirls.Data
         public string NameOf(SofiaId id) => id == SofiaId.BuzoGris ? nameBuzoGris : nameManta;
 
         public EndingText GetEnding(EndingType type) => endings.Find(e => e.type == type);
+
+        public PhaseClosing GetClosing(NightPhase phase) => closings.Find(c => c.phase == phase);
     }
 }

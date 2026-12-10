@@ -158,31 +158,70 @@ namespace TwoGirls.UI
             if (questionsOpen && Time.frameCount != openedFrame && GameInput.CancelPressed) CloseQuestions();
         }
 
+        NightPhase CurrentPhase => NightDirector.Instance != null ? NightDirector.Instance.Phase : NightPhase.Recordar;
+
         void Ask(QuestionData q)
         {
             string answer;
-            if (Notebook.HasAsked(q, currentSofia))
+            var previous = Notebook.Get(q, currentSofia);
+            if (previous != null)
             {
                 // Volver a leer una respuesta no cuesta nada.
-                answer = Notebook.GetAnswer(q, currentSofia);
+                answer = previous.text;
             }
             else
             {
-                var director = NightDirector.Instance;
-                if (director != null && !director.TrySpendAction())
-                {
-                    answerSpeaker.text = "";
-                    answerText.text = "<i>No queda tiempo para más preguntas.</i>";
-                    return;
-                }
+                if (!SpendAction()) return;
                 answer = NightRun.AnswerFor(q, currentSofia);
-                Notebook.RecordAnswer(q, currentSofia, answer);
+                Notebook.Record(q, q.text, currentSofia, answer, CurrentPhase);
             }
 
-            answerSpeaker.text = $"<b>Vos:</b> {q.text}\n\n<b>{NameOf(currentSofia)}:</b>";
-            if (typeRoutine != null) StopCoroutine(typeRoutine);
-            typeRoutine = StartCoroutine(TypeText(answerText, answer));
+            ShowResult($"<b>Vos:</b> {q.text}", answer);
+        }
 
+        void Try(TestData t)
+        {
+            var previous = Notebook.Get(t, currentSofia);
+            int times = previous != null ? previous.times : 0;
+
+            if (!CanTryAgain(t, previous))
+            {
+                ShowResult($"<b>Vos:</b> {t.text}", previous != null ? previous.text : "");
+                return;
+            }
+
+            if (!SpendAction()) return;
+            string reaction = NightRun.ReactionFor(t, currentSofia, times);
+            Notebook.Record(t, "Prueba: " + t.text, currentSofia, reaction, CurrentPhase);
+            if (t.isRequest && NightDirector.Instance != null) NightDirector.Instance.ClearRequest(currentSofia, t);
+
+            ShowResult($"<i>{t.text}</i>", reaction);
+        }
+
+        /// <summary>Una prueba se hace una vez, salvo las de dos pasos, que se repiten en una ronda posterior.</summary>
+        bool CanTryAgain(TestData t, Notebook.Entry previous)
+        {
+            if (previous == null) return true;
+            return t.twoSteps && previous.times == 1 && previous.lastPhase != CurrentPhase;
+        }
+
+        bool SpendAction()
+        {
+            var director = NightDirector.Instance;
+            if (director != null && !director.TrySpendAction())
+            {
+                answerSpeaker.text = "";
+                answerText.text = "<i>No queda tiempo.</i>";
+                return false;
+            }
+            return true;
+        }
+
+        void ShowResult(string prompt, string text)
+        {
+            answerSpeaker.text = $"{prompt}\n\n<b>{NameOf(currentSofia)}:</b>";
+            if (typeRoutine != null) StopCoroutine(typeRoutine);
+            typeRoutine = StartCoroutine(TypeText(answerText, text));
             RebuildQuestionList();
             UpdateActions();
         }
@@ -211,8 +250,33 @@ namespace TwoGirls.UI
             var config = NightRun.Config;
             if (config == null) return;
 
+            // Pruebas (y pedidos de esta Sofía)
+            var director = NightDirector.Instance;
+            var tests = config.tests.Where(t => NightRun.IsTestUnlocked(t) &&
+                (!t.isRequest || (director != null && director.HasRequest(currentSofia, t)))).ToList();
+            if (tests.Count > 0)
+            {
+                UIFactory.ListText(questionList, "PROBAR", 20, new Color(1f, 1f, 1f, 0.5f), FontStyle.Bold);
+                foreach (var t in tests)
+                {
+                    var captured = t;
+                    var previous = Notebook.Get(t, currentSofia);
+                    bool canTry = CanTryAgain(t, previous);
+                    string label = t.isRequest ? $"{t.text}  <color=#E0B060>(te lo pidió)</color>" : t.text;
+                    if (!canTry)
+                        label = t.twoSteps && previous.times == 1
+                            ? $"<color=#999999>{t.text}  (repetila en otra ronda)</color>"
+                            : $"<color=#999999>{t.text}  (ya lo hiciste)</color>";
+                    else if (previous != null)
+                        label = $"{t.text}  <color=#E0B060>(otra vez)</color>";
+                    var button = UIFactory.Button("Prueba", questionList, label,
+                        new Color(0.6f, 0.5f, 0.3f, canTry ? 0.25f : 0.06f), TextLight, 24, () => Try(captured), TextAnchor.MiddleLeft);
+                    UIFactory.FitButtonToText(button, 10, 56f);
+                }
+            }
+
             var available = config.questions.Where(NightRun.IsQuestionAvailable).ToList();
-            if (available.Count == 0)
+            if (available.Count == 0 && tests.Count == 0)
             {
                 UIFactory.ListText(questionList, "<i>No se te ocurre qué preguntar. Revisá la casa.</i>", 24, TextLight);
                 return;
@@ -226,7 +290,7 @@ namespace TwoGirls.UI
                 foreach (var q in group)
                 {
                     var captured = q;
-                    bool asked = Notebook.HasAsked(q, currentSofia);
+                    bool asked = Notebook.HasDone(q, currentSofia);
                     string label = asked ? $"<color=#999999>{q.text}  (ya se lo preguntaste)</color>" : q.text;
                     var button = UIFactory.Button("Pregunta", questionList, label,
                         new Color(1f, 1f, 1f, asked ? 0.04f : 0.1f), TextLight, 24, () => Ask(captured), TextAnchor.MiddleLeft);

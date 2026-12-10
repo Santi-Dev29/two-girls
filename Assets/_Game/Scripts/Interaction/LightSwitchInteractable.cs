@@ -1,3 +1,5 @@
+using TwoGirls.Audio;
+using TwoGirls.Data;
 using UnityEngine;
 
 namespace TwoGirls.Interaction
@@ -21,7 +23,11 @@ namespace TwoGirls.Interaction
             offPrompt = promptWhenOff;
         }
 
-        protected override void OnInteract(PlayerInteractor who) => SetOn(!isOn);
+        protected override void OnInteract(PlayerInteractor who)
+        {
+            SoundManager.PlayAt(SoundId.Click, transform.position);
+            SetOn(!isOn);
+        }
 
         public void SetOn(bool value)
         {

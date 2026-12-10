@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TwoGirls.Audio;
 using TwoGirls.Core;
 using TwoGirls.Data;
 using TwoGirls.Interaction;
@@ -10,22 +11,10 @@ using UnityEngine;
 
 namespace TwoGirls.Night
 {
-    public enum NightPhase
-    {
-        Llegada,        // 1
-        SegundoGolpe,   // 2
-        Recordar,       // 3
-        PrimeraRonda,   // 4
-        Apagon,         // 5
-        SegundaRonda,   // 6
-        Amanecer,       // 7
-        Final
-    }
-
     /// <summary>
-    /// El "director" de la noche: lleva las 7 escenas en orden, el reloj, las acciones de cada ronda,
-    /// y decide qué pasa cuando hablás con una Sofía. Todo el flujo está en RunNight(), leído de arriba a abajo.
-    /// F2 salta a la escena siguiente (para probar rápido).
+    /// El "director" de la noche: lleva las 8 escenas en orden, el reloj, las acciones de cada ronda,
+    /// los eventos de cierre, lo que hacen las Sofías solas, y decide qué pasa cuando hablás con una.
+    /// Todo el flujo está en RunNight(), leído de arriba a abajo. F2 salta a la escena siguiente.
     /// </summary>
     public class NightDirector : MonoBehaviour
     {
@@ -40,11 +29,13 @@ namespace TwoGirls.Night
         [SerializeField] Flashlight flashlight;
 
         [Header("Puntos de la casa")]
-        [SerializeField] Transform buzoGrisArrivalPoint;   // cocina
-        [SerializeField] Transform mantaDoorPoint;         // galería, del otro lado de la puerta
-        [SerializeField] Transform buzoGrisRoomPoint;      // dormitorio
-        [SerializeField] Transform mantaRoomPoint;         // cuarto de huéspedes
+        [SerializeField] Transform buzoGrisArrivalPoint;     // cocina
+        [SerializeField] Transform mantaDoorPoint;           // galería, del otro lado de la puerta
+        [SerializeField] Transform buzoGrisRoomPoint;        // dormitorio
+        [SerializeField] Transform mantaRoomPoint;           // cuarto de huéspedes
         [SerializeField] Transform playerAfterConfrontPoint; // pasillo
+        [Tooltip("Dónde puede aparecer la Sofía que sale de su cuarto en el apagón.")]
+        [SerializeField] Transform[] outsideRoomPoints;
 
         [Header("Puertas y luz")]
         [SerializeField] DoorInteractable frontDoor;
@@ -57,14 +48,17 @@ namespace TwoGirls.Night
         /// <summary>Acciones que quedan en la ronda actual. -1 fuera de las rondas.</summary>
         public int ActionsLeft { get; private set; } = -1;
 
-        bool InRound => Phase == NightPhase.PrimeraRonda || Phase == NightPhase.SegundaRonda;
+        bool InRound => Phase == NightPhase.PrimeraRonda || Phase == NightPhase.SegundaRonda || Phase == NightPhase.UltimaHora;
 
         bool arrivalTalkDone;
         bool confrontationDone;
-        bool questioningStarted;
+        SofiaId? recallTalkedTo;
+        SofiaCharacter missingSofia;
+        bool missingFound;
         bool skipRequested;
         bool busy; // hay una charla guionada en curso
         DawnChoice? choice;
+        readonly Dictionary<SofiaId, TestData> requests = new Dictionary<SofiaId, TestData>();
 
         static readonly Dictionary<NightPhase, string> Clock = new Dictionary<NightPhase, string>
         {
@@ -72,8 +66,9 @@ namespace TwoGirls.Night
             { NightPhase.SegundoGolpe, "21:52" },
             { NightPhase.Recordar, "22:30" },
             { NightPhase.PrimeraRonda, "00:10" },
-            { NightPhase.Apagon, "02:40" },
-            { NightPhase.SegundaRonda, "03:50" },
+            { NightPhase.Apagon, "02:15" },
+            { NightPhase.SegundaRonda, "03:20" },
+            { NightPhase.UltimaHora, "05:10" },
             { NightPhase.Amanecer, "06:20" },
             { NightPhase.Final, "07:00" },
         };
@@ -86,7 +81,8 @@ namespace TwoGirls.Night
             { NightPhase.PrimeraRonda, "4. Primera ronda" },
             { NightPhase.Apagon, "5. El apagón" },
             { NightPhase.SegundaRonda, "6. Segunda ronda" },
-            { NightPhase.Amanecer, "7. El amanecer" },
+            { NightPhase.UltimaHora, "7. La última hora" },
+            { NightPhase.Amanecer, "8. El amanecer" },
         };
 
         NightScript Script => config.script;
@@ -95,6 +91,7 @@ namespace TwoGirls.Night
         public void Configure(NightConfig nightConfig, SofiaCharacter buzoGris, SofiaCharacter manta,
             FirstPersonController playerController, Flashlight playerFlashlight,
             Transform arrival, Transform doorPoint, Transform buzoRoom, Transform mantaRoom, Transform afterConfront,
+            Transform[] outsidePoints,
             DoorInteractable front, DoorInteractable buzoDoor, DoorInteractable mantaDoor, LightSwitchInteractable mainBreaker)
         {
             config = nightConfig;
@@ -107,6 +104,7 @@ namespace TwoGirls.Night
             buzoGrisRoomPoint = buzoRoom;
             mantaRoomPoint = mantaRoom;
             playerAfterConfrontPoint = afterConfront;
+            outsideRoomPoints = outsidePoints;
             frontDoor = front;
             buzoGrisRoomDoor = buzoDoor;
             mantaRoomDoor = mantaDoor;
@@ -130,7 +128,11 @@ namespace TwoGirls.Night
             if (Instance == this) Instance = null;
         }
 
-        void Start() => StartCoroutine(RunNight());
+        void Start()
+        {
+            StartCoroutine(RunNight());
+            StartCoroutine(AmbientLoop());
+        }
 
         void Update()
         {
@@ -152,53 +154,85 @@ namespace TwoGirls.Night
             EnterPhase(NightPhase.Llegada);
             yield return WaitUntilOrSkip(() => arrivalTalkDone && !busy);
             yield return WaitSecondsOrSkip(config.secondsUntilKnock);
+            yield return Closing(NightPhase.Llegada); // golpean la puerta
 
             // 2. El segundo golpe: aparece la otra Sofía en la galería.
             EnterPhase(NightPhase.SegundoGolpe);
             if (frontDoor != null) frontDoor.Close();
             sofiaManta.gameObject.SetActive(true);
             sofiaManta.MoveTo(mantaDoorPoint);
-            ShowMessage(Script.knockMessage, 4f);
             yield return WaitUntilOrSkip(() => confrontationDone && !busy);
 
             // Fundido: cada una a su cuarto, y el jugador al pasillo.
             yield return FadeOut();
             sofiaBuzoGris.MoveTo(buzoGrisRoomPoint);
             sofiaManta.MoveTo(mantaRoomPoint);
-            if (frontDoor != null) frontDoor.Close();
-            if (buzoGrisRoomDoor != null) buzoGrisRoomDoor.Close();
-            if (mantaRoomDoor != null) mantaRoomDoor.Close();
+            CloseAllDoors();
             if (player != null && playerAfterConfrontPoint != null)
                 player.Teleport(playerAfterConfrontPoint.position, playerAfterConfrontPoint.eulerAngles.y);
             yield return FadeIn();
+            yield return Closing(NightPhase.SegundoGolpe); // te gritan las dos a la vez
 
-            // 3. Recordar: investigar la casa. Termina cuando le hablás a una de las dos.
+            // 3. Recordar: investigar la casa. Termina con el tiempo, con varios datos, o si le hablás a una.
             EnterPhase(NightPhase.Recordar);
             ShowMessage(Script.recallMessage, 6f);
-            yield return WaitUntilOrSkip(() => questioningStarted);
+            float recallEnd = Time.time + config.recallMaxSeconds;
+            yield return WaitUntilOrSkip(() => recallTalkedTo.HasValue || Time.time >= recallEnd ||
+                (config.cluesToEndRecall > 0 && ClueLog.Found.Count >= config.cluesToEndRecall));
+            yield return WaitUntilIdle();
+            yield return Closing(NightPhase.Recordar); // suena el teléfono
 
-            // 4. Primera ronda: preguntar con un límite de acciones (empieza al hablarle a una, ver TalkTo).
-            if (!InRound) StartRound(NightPhase.PrimeraRonda, config.round1Actions);
-            yield return WaitUntilOrSkip(() => ActionsLeft <= 0 && !DialogueIsOpen());
+            // 4. Primera ronda
+            StartRound(NightPhase.PrimeraRonda, config.round1Actions);
+            yield return PlayLines(Script.startQuestioning);
+            if (recallTalkedTo.HasValue && DialogueScreen.Instance != null) DialogueScreen.Instance.OpenQuestions(recallTalkedTo.Value);
+            yield return WaitRoundOver();
             EndRound();
+            yield return Closing(NightPhase.PrimeraRonda); // rasguños en la ventana
 
-            // 5. El apagón: hay que ir al tablero del galpón. Al volver, una puerta está abierta.
+            // 5. El apagón: al tablero del galpón. Al volver, una Sofía no está en su cuarto.
             EnterPhase(NightPhase.Apagon);
+            SoundManager.Play(SoundId.PowerCut);
             if (breaker != null) breaker.SetOn(false);
             if (flashlight != null) flashlight.SetOn(true);
             ShowMessage(Script.blackoutMessage, 6f);
             yield return WaitUntilOrSkip(() => breaker == null || breaker.IsOn);
             if (breaker != null) breaker.SetOn(true);
-            OpenOneRoomDoor();
-            ShowMessage(Script.doorOpenMessage, 5f);
 
-            // 6. Segunda ronda.
+            missingSofia = UnityEngine.Random.value < 0.5f ? sofiaBuzoGris : sofiaManta;
+            missingFound = false;
+            var missingDoor = missingSofia == sofiaBuzoGris ? buzoGrisRoomDoor : mantaRoomDoor;
+            if (missingDoor != null) missingDoor.OpenAwayFrom(playerAfterConfrontPoint != null ? playerAfterConfrontPoint.position : Vector3.zero);
+            if (outsideRoomPoints != null && outsideRoomPoints.Length > 0)
+                missingSofia.MoveTo(outsideRoomPoints[UnityEngine.Random.Range(0, outsideRoomPoints.Length)]);
+            SoundManager.Play(SoundId.Sting, 0.8f);
+            ShowMessage(Script.missingMessage, 6f);
+            yield return WaitUntilOrSkip(() => missingFound && !busy);
+
+            yield return FadeOut();
+            missingSofia.MoveTo(missingSofia == sofiaBuzoGris ? buzoGrisRoomPoint : mantaRoomPoint);
+            CloseAllDoors();
+            missingSofia = null;
+            yield return FadeIn();
+            yield return Closing(NightPhase.Apagon);
+
+            // 6. Segunda ronda: ahora ellas también te piden cosas.
             StartRound(NightPhase.SegundaRonda, config.round2Actions);
-            yield return WaitUntilOrSkip(() => ActionsLeft <= 0 && !DialogueIsOpen());
+            StartCoroutine(AssignRequests());
+            yield return WaitRoundOver();
             EndRound();
+            requests.Clear();
+            yield return Closing(NightPhase.SegundaRonda); // audio de WhatsApp
 
-            // 7. El amanecer: decidir.
+            // 7. La última hora: pocas acciones, última chance.
+            StartRound(NightPhase.UltimaHora, config.lastHourActions);
+            yield return WaitRoundOver();
+            EndRound();
+            yield return Closing(NightPhase.UltimaHora); // pasos en el techo, para la lluvia
+
+            // 8. El amanecer: decidir.
             EnterPhase(NightPhase.Amanecer);
+            SoundManager.Play(SoundId.Sting, 0.5f, 0.8f);
             yield return PlayLines(Script.dawn);
             choice = null;
             if (DecisionScreen.Instance != null) DecisionScreen.Instance.Open(c => choice = c);
@@ -234,21 +268,20 @@ namespace TwoGirls.Night
                     break;
 
                 case NightPhase.Recordar:
-                    StartCoroutine(Talk(Script.startQuestioning, () =>
-                    {
-                        questioningStarted = true;
-                        StartRound(NightPhase.PrimeraRonda, config.round1Actions);
-                        if (DialogueScreen.Instance != null) DialogueScreen.Instance.OpenQuestions(sofia.Id);
-                    }));
+                    recallTalkedTo = sofia.Id; // termina la escena y arranca la primera ronda con ella
+                    break;
+
+                case NightPhase.Apagon:
+                    if (sofia == missingSofia && !missingFound)
+                        StartCoroutine(Talk(Script.foundOutsideRoom, () => missingFound = true));
+                    else
+                        StartCoroutine(Talk(Script.duringBlackout, null));
                     break;
 
                 case NightPhase.PrimeraRonda:
                 case NightPhase.SegundaRonda:
+                case NightPhase.UltimaHora:
                     if (ActionsLeft > 0 && DialogueScreen.Instance != null) DialogueScreen.Instance.OpenQuestions(sofia.Id);
-                    break;
-
-                case NightPhase.Apagon:
-                    StartCoroutine(Talk(Script.duringBlackout, null));
                     break;
             }
         }
@@ -283,6 +316,8 @@ namespace TwoGirls.Night
             if (NightHUD.Instance != null) NightHUD.Instance.SetActions(-1);
         }
 
+        IEnumerator WaitRoundOver() => WaitUntilOrSkip(() => ActionsLeft <= 0 && !DialogueIsOpen());
+
         /// <summary>Gasta una acción. Fuera de las rondas es gratis (devuelve true).</summary>
         public bool TrySpendAction()
         {
@@ -300,6 +335,67 @@ namespace TwoGirls.Night
                 ShowMessage("Buscar eso te llevó tiempo.", 2.5f);
         }
 
+        // ───────────────────────────── Las Sofías solas ─────────────────────────────
+
+        /// <summary>Entre acciones, de vez en cuando una Sofía hace algo: llama, golpea, llora...</summary>
+        IEnumerator AmbientLoop()
+        {
+            var lines = Script.ambient;
+            while (true)
+            {
+                float wait = UnityEngine.Random.Range(config.ambientEverySeconds.x, Mathf.Max(config.ambientEverySeconds.x, config.ambientEverySeconds.y));
+                yield return new WaitForSeconds(wait);
+
+                bool active = InRound || Phase == NightPhase.Recordar;
+                if (!active || lines == null || lines.Count == 0 || PlayerControlLock.IsLocked || busy) continue;
+
+                var who = UnityEngine.Random.value < 0.5f ? SofiaId.BuzoGris : SofiaId.Manta;
+                string line = lines[UnityEngine.Random.Range(0, lines.Count)].Replace("{nombre}", Script.NameOf(who));
+                ShowMessage(line, 4f);
+                PlayAmbientSound(line, who);
+            }
+        }
+
+        /// <summary>Si la línea habla de golpes o rasguños, que también se escuche, desde donde está ella.</summary>
+        void PlayAmbientSound(string line, SofiaId who)
+        {
+            string lower = line.ToLowerInvariant();
+            SoundId id = SoundId.None;
+            if (lower.Contains("golpe")) id = SoundId.Knock;
+            else if (lower.Contains("rasgu") || lower.Contains("araña")) id = SoundId.Scratch;
+            else if (lower.Contains("pasos") || lower.Contains("camina")) id = SoundId.Footstep;
+            if (id == SoundId.None) return;
+
+            var sofia = who == SofiaId.BuzoGris ? sofiaBuzoGris : sofiaManta;
+            if (sofia != null) SoundManager.PlayAt(id, sofia.transform.position, 0.8f);
+            else SoundManager.Play(id, 0.5f);
+        }
+
+        /// <summary>Segunda ronda: cada Sofía pide algo. Si se lo das, gasta una acción pero puede dejar escapar un detalle.</summary>
+        IEnumerator AssignRequests()
+        {
+            var pool = config.tests.FindAll(t => t != null && t.isRequest);
+            if (pool.Count == 0) yield break;
+
+            foreach (var who in new[] { SofiaId.BuzoGris, SofiaId.Manta })
+            {
+                yield return new WaitForSeconds(UnityEngine.Random.Range(8f, 20f));
+                if (Phase != NightPhase.SegundaRonda) yield break;
+                var request = pool[UnityEngine.Random.Range(0, pool.Count)];
+                requests[who] = request;
+                var caller = who == SofiaId.BuzoGris ? sofiaBuzoGris : sofiaManta;
+                if (caller != null) SoundManager.PlayAt(SoundId.Knock, caller.transform.position, 0.8f);
+                ShowMessage($"{Script.NameOf(who)} golpea la puerta: \"{request.requestCall}\"", 5f);
+            }
+        }
+
+        public bool HasRequest(SofiaId who, TestData t) => requests.TryGetValue(who, out var r) && r == t;
+
+        public void ClearRequest(SofiaId who, TestData t)
+        {
+            if (HasRequest(who, t)) requests.Remove(who);
+        }
+
         // ───────────────────────────── Ayudas ─────────────────────────────
 
         void EnterPhase(NightPhase phase)
@@ -311,10 +407,31 @@ namespace TwoGirls.Night
             if (Titles.TryGetValue(phase, out var title)) NightHUD.Instance.ShowTitle(title, Clock[phase]);
         }
 
-        void OpenOneRoomDoor()
+        /// <summary>El evento con el que termina una escena: mensaje, líneas y, a veces, un dato.</summary>
+        IEnumerator Closing(NightPhase phase)
         {
-            var door = UnityEngine.Random.value < 0.5f ? buzoGrisRoomDoor : mantaRoomDoor;
-            if (door != null) door.OpenAwayFrom(playerAfterConfrontPoint != null ? playerAfterConfrontPoint.position : Vector3.zero);
+            var closing = Script.GetClosing(phase);
+            if (closing == null) yield break;
+            SoundManager.Play(closing.sound);
+            if (closing.stopsRain && SoundManager.Instance != null) SoundManager.Instance.SetRain(false);
+            ShowMessage(closing.message, 5f);
+            if (closing.clueGiven != null) ClueLog.Discover(closing.clueGiven);
+            if (closing.lines != null && closing.lines.Count > 0)
+            {
+                yield return new WaitForSeconds(1.5f);
+                yield return PlayLines(closing.lines);
+            }
+            else
+            {
+                yield return new WaitForSeconds(2.5f);
+            }
+        }
+
+        void CloseAllDoors()
+        {
+            if (frontDoor != null) frontDoor.Close();
+            if (buzoGrisRoomDoor != null) buzoGrisRoomDoor.Close();
+            if (mantaRoomDoor != null) mantaRoomDoor.Close();
         }
 
         EndingType EndingFor(DawnChoice c)
@@ -352,6 +469,12 @@ namespace TwoGirls.Night
         IEnumerator FadeIn()
         {
             if (ScreenFader.Instance != null) yield return ScreenFader.Instance.FadeIn(1f);
+        }
+
+        /// <summary>Espera a que no haya ninguna pantalla abierta (hoja, computadora, libreta, charla).</summary>
+        IEnumerator WaitUntilIdle()
+        {
+            while (PlayerControlLock.IsLocked || busy) yield return null;
         }
 
         IEnumerator WaitUntilOrSkip(Func<bool> condition)

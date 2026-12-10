@@ -16,7 +16,7 @@ namespace TwoGirls.EditorTools
         class Samples
         {
             public DocumentData testCube, shoppingList, postItKey, postItFridge;
-            public DocumentData calendar, ticket, postItCoffeeHates, postItCoffeeLoves, phone;
+            public DocumentData calendar, ticket, postItCoffeeHates, postItCoffeeLoves, phone, neighbourNote;
             public ClueData clueRing;
             public ComputerData computer;
             public NightConfig nightConfig;
@@ -54,12 +54,39 @@ namespace TwoGirls.EditorTools
                 q.unlockedBy = new List<ClueData>(unlockedBy);
             });
 
+        static TestData Test(string file, string text, LayeredClueData layer, string real, string copy,
+            string copyFlipped, bool twoSteps, string firstStep, params ClueData[] unlockedBy) =>
+            LoadOrCreate<TestData>($"{DataFolder}/Pruebas/{file}.asset", t =>
+            {
+                t.id = file;
+                t.text = text;
+                t.layer = layer;
+                t.realReaction = real;
+                t.copyReaction = copy;
+                t.copyReactionIfFlipped = copyFlipped;
+                t.twoSteps = twoSteps;
+                t.firstStepReaction = firstStep;
+                t.unlockedBy = new List<ClueData>(unlockedBy);
+            });
+
+        static TestData Request(string file, string text, string call, string real, string copy) =>
+            LoadOrCreate<TestData>($"{DataFolder}/Pruebas/{file}.asset", t =>
+            {
+                t.id = file;
+                t.text = text;
+                t.isRequest = true;
+                t.requestCall = call;
+                t.realReaction = real;
+                t.copyReaction = copy;
+            });
+
         static Samples CreateSampleData()
         {
             EnsureFolder(DataFolder + "/Pistas");
             EnsureFolder(DataFolder + "/Documentos");
             EnsureFolder(DataFolder + "/Preguntas");
             EnsureFolder(DataFolder + "/Noche");
+            EnsureFolder(DataFolder + "/Pruebas");
 
             var s = new Samples();
 
@@ -88,6 +115,10 @@ namespace TwoGirls.EditorTools
 
             var pharmacy = Clue("Clue_Secreto_Farmacia", "farmacia", "Mail de la farmacia del pueblo",
                 "Para Sofía: \"Tu pedido está listo para retirar\". Hoy, 18:55.");
+            var whatsapp = Clue("Clue_Audio_WhatsApp", "audio_whatsapp", "Audio de WhatsApp de Sofía (hace 3 horas)",
+                "Llegó cuando volvió la señal. Grabado desde el pueblo a las 19:50: \"Gordo, ya salgo, se está largando fuerte.\" No dice cuál de las dos lo grabó.");
+            var ruleNote = Clue("Clue_NotaVecino", "nota_vecino", "Nota de Ramón: \"lo que se ve, lo sabe\"",
+                "\"Lo que vio por la ventana, lo sabe. Lo que no vio, lo inventa.\"");
             s.clueRing = Clue("Clue_Secreto_Anillo", "anillo_guantera", "El anillo en la guantera",
                 "El anillo de Sofía estaba en la guantera de la camioneta.");
 
@@ -113,6 +144,10 @@ namespace TwoGirls.EditorTools
                 "Sábado 14 — ¿Asado con los chicos?\nLunes 23 — Pagar la luz", PaperStyle.Hoja, scarCalendar);
             s.ticket = Doc("Doc_Ticket", "Almacén Don Pedro — 19:40",
                 "Yerba 1 kg\nPan\nVelas x6\nPilas AA x4\nCafé molido 250 g\n\nTOTAL $ 18.450", PaperStyle.Hoja, ticket);
+            s.neighbourNote = Doc("Doc_NotaVecino", "Nota de Ramón, el vecino",
+                "Si un día vuelve alguien de tu casa y no estás seguro, acordate de esto:\n\n" +
+                "Lo que vio por la ventana, lo sabe. Lo que no vio, lo inventa.\n\n" +
+                "Preguntale lo que pasó adentro, a oscuras, sin nadie mirando. — R.", PaperStyle.Hoja, ruleNote);
             s.phone = Doc("Doc_Celular", "Tu celular: audios de Sofía",
                 "Audio (0:12): \"Gordo, comprá pan si pasás.\"\n\nAudio (0:40): (tararea una canción) \"...¿me escuchás, Gordo?\"\n\n" +
                 "Audio (0:05): \"Te quiero. Chau.\"", PaperStyle.Hoja, nicknameAudio);
@@ -207,8 +242,8 @@ namespace TwoGirls.EditorTools
             var qHowArrived = LoadOrCreate<QuestionData>(DataFolder + "/Preguntas/Q_ComoLlegaste.asset", q =>
             {
                 q.id = "como_llegaste"; q.text = "¿Cómo llegaste?"; q.category = QuestionCategory.Hoy;
-                q.fixedAnswerBuzoGris = "En el auto. Lo dejé en la tranquera, no lo quise meter con todo ese barro. ¿Por qué me preguntás eso?";
-                q.fixedAnswerManta = "Se me quedó el auto en el puente. Caminé tres kilómetros bajo el agua. Mirame cómo estoy.";
+                q.fixedAnswerBuzoGris = "En el auto. Lo dejé en la tranquera, no lo quise meter con todo ese barro. La llave la tengo acá.";
+                q.fixedAnswerManta = "En el auto, ¿cómo querés que venga? Lo dejé en la tranquera por el barro y vine caminando. Tengo la llave, mirá.";
             });
             var qToday = Question("Q_DondeEstuviste", "¿Dónde estuviste hoy?", QuestionCategory.Hoy, null,
                 "En el almacén, cargué nafta... y pasé por la farmacia. Después me vine.",
@@ -240,6 +275,37 @@ namespace TwoGirls.EditorTools
                 "La tenés vos. En el bolsillo. Como siempre.",
                 "La tenés vos. En el bolsillo. Como siempre.");
 
+            // ───────────── Pruebas (Probar) ─────────────
+            var tMate = Test("Test_Mate", "Cebarle un mate (con café escondido en la yerba)", layerCoffee,
+                "Toma un sorbo, frunce la cara. \"¿Le pusiste café? ...Bueno, está rico igual. No le digas a nadie.\"",
+                "Toma todo sin cambiar la cara. \"Rico. Como siempre.\"",
+                null, false, null, cafePostItHates, cafePostItLoves, cafeChat, ticket);
+            var tSong = Test("Test_Cancion", "Pedirle que tararee la canción del audio", null,
+                "Tararea con la voz quebrada. Desafina dos veces, se ríe de nervios y sigue.",
+                "Tararea perfecto, sin respirar. En la mitad, una nota sube donde tendría que bajar.",
+                null, false, null, nicknameAudio);
+            var tMirror = Test("Test_Espejo", "Llevarla al baño y hacer que se mire al espejo", layerScar,
+                "No quiere mirarse. \"No me hagas esto.\" Cuando por fin se mira, se tapa la cara con la mano izquierda.",
+                "Se mira tranquila y se acomoda el pelo del lado derecho, igual que en la selfie.",
+                null, false, null, scarSelfie, scarCalendar);
+            var tPhoto = Test("Test_Foto", "Mostrarle las fotos de Mar del Plata", layerTrip,
+                "\"Esa tarde ya estábamos peleados. Mirá cómo me agarro el brazo... hacía un frío.\"",
+                "\"La playa, la costanera. Estamos todos sonriendo.\"",
+                null, false, null, mdpPhotos, mdpChat);
+            var tHand = Test("Test_Mano", "Agarrarle la mano", null,
+                "Su mano ahora está tibia. Te aprieta fuerte y no te suelta.",
+                "Su mano sigue igual de fría que antes. No aprieta.",
+                null, true, "Está helada, como la tuya. Las dos vinieron bajo la lluvia.");
+            var rWater = Request("Req_Agua", "Llevarle un vaso de agua", "¿Me traés agua, por favor?",
+                "Toma de a sorbitos chiquitos. \"Perdón, tengo el estómago revuelto desde la tarde.\"",
+                "Se toma el vaso entero de un trago, sin respirar.");
+            var rTowel = Request("Req_Toalla", "Llevarle una toalla", "Tengo frío... ¿me alcanzás una toalla?",
+                "Se seca el pelo con fuerza y se queja del raspón de la mano izquierda.",
+                "Se seca el pelo prolijamente, como en las fotos. No dice nada de las manos.");
+            var rTalk = Request("Req_Hablar", "Escucharla a solas", "Tengo que decirte algo, pero a vos solo.",
+                "Te habla en voz baja: \"Hoy no te dije todo. Mañana te cuento, te lo juro.\"",
+                "Te habla en voz baja: \"Echala ya. Antes de que amanezca. Por favor, Gordo.\"");
+
             // ───────────── Secretos de la verdadera ─────────────
             var secretPharmacy = LoadOrCreate<SecretData>(DataFolder + "/Noche/Secret_Farmacia.asset", x =>
             {
@@ -261,7 +327,7 @@ namespace TwoGirls.EditorTools
             {
                 g.arrival = new List<DialogueLine>
                 {
-                    new DialogueLine(Speaker.SofiaBuzoGris, "¡Qué tormenta! Casi no llego, el puente ya estaba con agua."),
+                    new DialogueLine(Speaker.SofiaBuzoGris, "¡Qué tormenta! Dejé el auto en la tranquera, no se podía entrar con el barro."),
                     new DialogueLine(Speaker.SofiaBuzoGris, "¿Otra vez te olvidaste de prender la estufa? Ay, vos..."),
                     new DialogueLine(Speaker.SofiaBuzoGris, "Me pongo tu buzo, ¿sí? Estoy helada. Poné el agua para el mate."),
                 };
@@ -276,7 +342,7 @@ namespace TwoGirls.EditorTools
                 };
                 g.confrontation = new List<DialogueLine>
                 {
-                    new DialogueLine(Speaker.SofiaManta, "¡Abrime! El auto se me quedó en el puente, vine caminando..."),
+                    new DialogueLine(Speaker.SofiaManta, "¡Abrime! Dejé el auto en la tranquera y vine caminando, me estoy congelando..."),
                     new DialogueLine(Speaker.Vos, "...¿Sofi?"),
                     new DialogueLine(Speaker.SofiaBuzoGris, "¿Quién es esa? ¡No la dejes entrar!"),
                     new DialogueLine(Speaker.SofiaManta, "¿Quién es ESA? ¡Esa no soy yo! ¡Mirala!"),
@@ -286,7 +352,35 @@ namespace TwoGirls.EditorTools
                 g.recallMessage = "Antes de preguntar, recordá: revisá la casa. La computadora, los papeles, tu celular.";
                 g.startQuestioning = new List<DialogueLine>
                 {
-                    new DialogueLine(Speaker.Narrador, "Tenés tiempo para pocas preguntas antes de que pase algo. Elegí bien."),
+                    new DialogueLine(Speaker.Narrador, "Ya no podés esperar más. Entrá a un cuarto: preguntá o probá. Cada cosa lleva tiempo."),
+                };
+                g.missingMessage = "Volvió la luz. Una de las puertas está abierta y el cuarto está vacío. Está en algún lugar de la casa.";
+                g.foundOutsideRoom = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.Narrador, "Está parada en la oscuridad, quieta, mirándote."),
+                    new DialogueLine(Speaker.Narrador, "\"La puerta se abrió sola. Tenía miedo, no quería estar encerrada con eso del otro lado.\""),
+                    new DialogueLine(Speaker.Narrador, "La llevás de vuelta a su cuarto."),
+                };
+                g.closings = new List<PhaseClosing>
+                {
+                    new PhaseClosing { phase = NightPhase.Llegada, message = "Golpean la puerta de entrada.", sound = SoundId.Knock },
+                    new PhaseClosing { phase = NightPhase.SegundoGolpe, message = "Las dos te gritan a la vez desde los cuartos. Después, silencio.", sound = SoundId.Sting },
+                    new PhaseClosing { phase = NightPhase.Recordar, message = "El teléfono fijo suena una vez y corta.", sound = SoundId.PhoneRing },
+                    new PhaseClosing { phase = NightPhase.PrimeraRonda, message = "Algo rasguña la ventana del cuarto de huéspedes.", sound = SoundId.Scratch,
+                        lines = new List<DialogueLine> { new DialogueLine(Speaker.SofiaManta, "¡No fui yo! Te lo juro, está afuera. Está afuera...") } },
+                    new PhaseClosing { phase = NightPhase.Apagon, message = "Prendés unas velas por si se vuelve a cortar.", sound = SoundId.Click },
+                    new PhaseClosing { phase = NightPhase.SegundaRonda, message = "Vuelve la señal un minuto. Te llega un audio de WhatsApp.", clueGiven = whatsapp, sound = SoundId.Message },
+                    new PhaseClosing { phase = NightPhase.UltimaHora, message = "Pasos sobre el techo de chapa. Y de golpe, para la lluvia.", sound = SoundId.RoofSteps, stopsRain = true },
+                };
+                g.ambient = new List<string>
+                {
+                    "{nombre} te llama desde el cuarto: \"¿Seguís ahí?\"",
+                    "{nombre} golpea la puerta, despacio, tres veces.",
+                    "Se oye llorar a {nombre} bajito.",
+                    "{nombre} se ríe sola, muy bajito.",
+                    "Por la cerradura: {nombre} camina en círculos.",
+                    "Por la cerradura: {nombre} está sentada, quieta, mirando la puerta.",
+                    "{nombre}: \"Gordo... no le creas.\"",
                 };
                 g.blackoutMessage = "Se cortó la luz. El tablero está en el galpón. (F: linterna)";
                 g.duringBlackout = new List<DialogueLine>
@@ -322,6 +416,8 @@ namespace TwoGirls.EditorTools
                 n.secretPool = new List<SecretData> { secretPharmacy, secretRing };
                 n.round1Actions = 6;
                 n.round2Actions = 5;
+                n.lastHourActions = 3;
+                n.tests = new List<TestData> { tMate, tSong, tMirror, tPhoto, tHand, rWater, rTowel, rTalk };
             });
 
             AssetDatabase.SaveAssets();

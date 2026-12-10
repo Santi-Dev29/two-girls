@@ -93,6 +93,28 @@ namespace TwoGirls.Night
             return q.unlockedBy.Any(ClueLog.Has);
         }
 
+        /// <summary>¿Se puede hacer esta prueba? (Los pedidos además necesitan que esa Sofía lo haya pedido.)</summary>
+        public static bool IsTestUnlocked(TestData t)
+        {
+            if (t == null) return false;
+            if (t.layer != null && IsActive && !activeLayers.Contains(t.layer)) return false;
+            if (t.unlockedBy == null || t.unlockedBy.Count == 0) return true;
+            return t.unlockedBy.Any(ClueLog.Has);
+        }
+
+        /// <summary>Cómo reacciona esta Sofía a una prueba. "timesBefore" = cuántas veces ya se la hiciste.</summary>
+        public static string ReactionFor(TestData t, SofiaId who, int timesBefore)
+        {
+            if (t.twoSteps && timesBefore == 0 && !string.IsNullOrEmpty(t.firstStepReaction))
+                return t.firstStepReaction;
+
+            if (who != Copy) return t.realReaction;
+
+            if (t.layer != null && IsFlipped(t.layer) && !string.IsNullOrEmpty(t.copyReactionIfFlipped))
+                return t.copyReactionIfFlipped;
+            return string.IsNullOrEmpty(t.copyReaction) ? t.realReaction : t.copyReaction;
+        }
+
         // ───────────── Respuestas ─────────────
 
         public static string AnswerFor(QuestionData q, SofiaId who)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TwoGirls.Audio;
 using TwoGirls.Data;
 using TwoGirls.Interaction;
 using TwoGirls.Night;
@@ -49,7 +50,7 @@ namespace TwoGirls.EditorTools
             var samples = CreateSampleData();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            SetupEnvironment();
+            var moon = SetupEnvironment();
 
             var level = new GameObject("Nivel").transform;
             var house = BuildHouse(level);
@@ -57,6 +58,7 @@ namespace TwoGirls.EditorTools
             var player = BuildPlayer(new Vector3(3.5f, 0.05f, 1.2f), 0f, out var flashlight);
             BuildNight(level, samples, house, player, flashlight);
             BuildUI();
+            BuildSound(moon);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuildSettings(ScenePath);
@@ -92,7 +94,7 @@ namespace TwoGirls.EditorTools
 
         // ───────────────────────────── Ambiente ─────────────────────────────
 
-        static void SetupEnvironment()
+        static Light SetupEnvironment()
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -108,6 +110,27 @@ namespace TwoGirls.EditorTools
             moon.intensity = 0.08f;
             moon.shadows = LightShadows.Soft;
             moon.transform.rotation = Quaternion.Euler(35f, -30f, 0f);
+            return moon;
+        }
+
+        // ───────────────────────────── Sonido ─────────────────────────────
+
+        /// <summary>
+        /// Crea el SoundManager. El banco de sonidos arranca vacío: todo suena con los
+        /// sonidos provisorios de PlaceholderSounds hasta que arrastres archivos reales.
+        /// Vive fuera de Ejemplos para que "Reconstruir todo" no borre tus sonidos.
+        /// </summary>
+        static void BuildSound(Light moon)
+        {
+            EnsureFolder(Root + "/Data/Audio");
+            var bank = LoadOrCreate<SoundBank>(Root + "/Data/Audio/BancoDeSonidos.asset", b =>
+            {
+                foreach (SoundId id in System.Enum.GetValues(typeof(SoundId)))
+                    if (id != SoundId.None) b.sounds.Add(new SoundEntry { id = id, volume = 1f });
+            });
+
+            var manager = new GameObject("Sonido").AddComponent<SoundManager>();
+            manager.Configure(bank, moon);
         }
 
         // ───────────────────────────── Casa ─────────────────────────────
@@ -321,18 +344,33 @@ namespace TwoGirls.EditorTools
             computer.AddComponent<ComputerInteractable>().Configure(samples.computer, "Usar la computadora");
 
             // Galpón
-            // Tu camioneta (no el auto de Sofía, que según quién le creas está en el puente o en la tranquera).
-            var carBox = Box(interact, "Camioneta", new Vector3(21.3f, 0.7f, 5f), new Vector3(1.8f, 1.4f, 4.0f), car);
-            carBox.AddComponent<MessageInteractable>().Configure("Mirar la camioneta",
-                "Tu camioneta. Hace días que no la usás. El auto de Sofía no está acá.");
+            // Nota del vecino (la regla: "lo que se ve, lo sabe")
+            var neighbourNote = Box(interact, "Nota_Vecino", new Vector3(23.86f, 1.3f, 6.5f), new Vector3(0.01f, 0.3f, 0.22f), paper);
+            neighbourNote.AddComponent<DocumentInteractable>().Configure(samples.neighbourNote, "Leer la nota del vecino");
+
             var breaker = Box(interact, "Tablero_De_Luz", new Vector3(23.86f, 1.5f, 3f), new Vector3(0.06f, 0.4f, 0.3f), metal);
             lights.breaker = breaker.AddComponent<LightSwitchInteractable>();
             lights.breaker.Configure(lights.all.ToArray(), "Bajar la térmica", "Subir la térmica");
 
-            // Guantera del auto (evidencia de un secreto: solo aparece si ese secreto salió en el sorteo)
-            var glovebox = Box(interact, "Guantera", new Vector3(20.38f, 0.9f, 3.6f), new Vector3(0.04f, 0.2f, 0.4f), dark);
+            // ── La tranquera y el auto de Sofía ──
+            // Las dos dicen que lo dejaron acá por el barro, y las dos tienen llave: no decide nada solo.
+            var tranquera = new GameObject("Tranquera").transform;
+            tranquera.SetParent(level, false);
+            for (int i = 0; i < 6; i++)
+                Static(Box(tranquera, "Poste", new Vector3(17f + i * 1.6f, 0.6f, -12f), new Vector3(0.12f, 1.2f, 0.12f), furniture));
+            Static(Box(tranquera, "Travesaño", new Vector3(21f, 1.0f, -12f), new Vector3(8f, 0.08f, 0.06f), furniture));
+
+            var carBox = Box(interact, "Auto_Sofia", new Vector3(21f, 0.7f, -9f), new Vector3(1.8f, 1.4f, 4.0f), car);
+            carBox.AddComponent<MessageInteractable>().Configure("Mirar el auto",
+                "El auto de Sofía. El asiento del conductor está mojado y hay barro en las dos puertas.");
+            var footprints = Box(interact, "Huellas", new Vector3(19.4f, 0.01f, -8.5f), new Vector3(0.8f, 0.02f, 1.6f), dark);
+            footprints.AddComponent<MessageInteractable>().Configure("Mirar las huellas",
+                "Huellas en el barro. Salen de las dos puertas del auto y van hacia la casa.");
+
+            // Guantera (evidencia de un secreto: solo aparece si ese secreto salió en el sorteo)
+            var glovebox = Box(interact, "Guantera", new Vector3(22.03f, 0.9f, -8.2f), new Vector3(0.04f, 0.2f, 0.4f), dark);
             var gloveMsg = glovebox.AddComponent<MessageInteractable>();
-            gloveMsg.Configure("Revisar la guantera", "En la guantera de la camioneta está el anillo de Sofía.");
+            gloveMsg.Configure("Revisar la guantera", "En la guantera está el anillo de Sofía.");
             gloveMsg.SetClue(samples.clueRing);
             glovebox.AddComponent<ClueAvailability>().Configure(samples.clueRing);
 
@@ -435,11 +473,17 @@ namespace TwoGirls.EditorTools
             var buzoRoom = Point(points, "Sofia_BuzoGris_Dormitorio", new Vector3(1.4f, 0.85f, 7.3f), 180f);
             var mantaRoom = Point(points, "Sofia_Manta_Huespedes", new Vector3(9.6f, 0.85f, 7.3f), 180f);
             var afterConfront = Point(points, "Jugador_Pasillo", new Vector3(7f, 0.05f, 5.7f), 0f);
+            var outside = new[]
+            {
+                Point(points, "Afuera_Cocina", new Vector3(10.5f, 0.85f, 3.9f), 180f),
+                Point(points, "Afuera_BañoEspejo", new Vector3(6.2f, 0.85f, 7.3f), 90f),
+                Point(points, "Afuera_Living", new Vector3(1.6f, 0.85f, 4.2f), 90f),
+            };
 
             var director = new GameObject("NightDirector").AddComponent<NightDirector>();
             director.transform.SetParent(night, false);
             director.Configure(samples.nightConfig, buzo, manta, player, flashlight,
-                arrival, door, buzoRoom, mantaRoom, afterConfront,
+                arrival, door, buzoRoom, mantaRoom, afterConfront, outside,
                 house.frontDoor, house.bedroomDoor, house.guestDoor, house.breaker);
         }
 
