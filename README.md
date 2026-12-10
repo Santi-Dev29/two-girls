@@ -22,7 +22,7 @@ Documento de diseño: https://claude.ai/artifact/Mj5sPQKuCDTE2HSwEhKg4F
 4. En la barra de menú: **2 Girls > Construir escena de prototipo**. Esto arma la escena `Assets/_Game/Scenes/Prototipo_Casa.unity` y la abre.
 5. Dale **Play**.
 
-Podés volver a correr el paso 4 cuando quieras. La escena se arma de nuevo, pero los textos de ejemplo (`Assets/_Game/Data/Ejemplos`) no se pisan, así que lo que edites ahí se mantiene.
+Podés volver a correr el paso 4 cuando quieras. La escena se arma de nuevo, pero los textos de ejemplo (`Assets/_Game/Data/Ejemplos`) no se pisan, así que lo que edites ahí se mantiene. Si querés volver a los textos originales, usá **2 Girls > Reconstruir todo (borra los textos de ejemplo)**.
 
 ### URP
 
@@ -49,7 +49,7 @@ En el editor, Esc suelta el mouse. Hacé clic en la ventana de juego para volver
 - Escritorio (al norte, a la derecha): la **computadora**.
 - Baño: el **espejo**.
 - Saliendo por la puerta trasera (este) está el **galpón**, con el **auto** y el **tablero de luz** (apagón).
-- Dos cápsulas son las Lucías de prueba. El cuarto de huéspedes está cerrado con llave como ejemplo.
+- Dos cápsulas son las Sofías de prueba. El cuarto de huéspedes está cerrado con llave como ejemplo.
 
 ## Estructura del código
 
@@ -75,7 +75,7 @@ Assets/_Game/
 
 **Contenido de la computadora:** abrí `Data/Ejemplos/Computer_Novio` y agregá apps o entradas desde el Inspector.
 
-**Un tipo de interacción nuevo** (por ejemplo, hablar con Lucía, el celular o el calendario): creá un script que herede de `Interactable` e implementá `OnInteract`. Si abre una UI, llamá a `PlayerControlLock.Lock(this)` al abrir y a `PlayerControlLock.Unlock(this)` al cerrar.
+**Un tipo de interacción nuevo** (por ejemplo, hablar con Sofía, el celular o el calendario): creá un script que herede de `Interactable` e implementá `OnInteract`. Si abre una UI, llamá a `PlayerControlLock.Lock(this)` al abrir y a `PlayerControlLock.Unlock(this)` al cerrar.
 
 ```csharp
 public class CalendarInteractable : Interactable
@@ -90,7 +90,7 @@ public class CalendarInteractable : Interactable
 ## Próximos pasos (según el diseño)
 
 - Libreta (Tab) leyendo de `ClueLog`, con dos columnas.
-- Desbloqueo de preguntas a partir de pistas y conversación de prueba con una Lucía.
+- Desbloqueo de preguntas a partir de pistas y conversación de prueba con una Sofía.
 - Computadora: búsqueda por palabra, carpetas con contraseña, chats con burbujas.
 - Pasar los textos de UI a TextMeshPro y los paneles a prefabs.
 - Sonido (pasos, lluvia en la chapa, puertas).

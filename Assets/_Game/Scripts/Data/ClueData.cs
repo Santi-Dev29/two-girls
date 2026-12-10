@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TwoGirls.Data
 {
     /// <summary>
-    /// Un dato que el jugador puede descubrir (un indicio, un recuerdo, algo de Lucía).
+    /// Un dato que el jugador puede descubrir (un indicio, un recuerdo, algo de Sofía).
     /// Más adelante cada pista va a desbloquear preguntas y se va a anotar en la libreta.
     /// </summary>
     [CreateAssetMenu(menuName = "2 Girls/Pista", fileName = "Clue_Nueva")]

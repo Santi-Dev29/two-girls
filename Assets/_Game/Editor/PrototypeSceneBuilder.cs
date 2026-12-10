@@ -63,6 +63,18 @@ namespace TwoGirls.EditorTools
             Debug.Log("2 Girls: escena de prototipo creada en " + ScenePath + ". Dale Play.");
         }
 
+        [MenuItem("2 Girls/Reconstruir todo (borra los textos de ejemplo)", priority = 2)]
+        public static void RebuildWithFreshSamples()
+        {
+            if (!EditorUtility.DisplayDialog("2 Girls",
+                    "Esto borra la carpeta " + DataFolder + " (documentos, pistas y computadora de ejemplo) " +
+                    "y la vuelve a crear con los textos originales. ¿Seguimos?", "Sí, reconstruir", "Cancelar"))
+                return;
+
+            if (AssetDatabase.IsValidFolder(DataFolder)) AssetDatabase.DeleteAsset(DataFolder);
+            Build();
+        }
+
         [MenuItem("2 Girls/Abrir escena de prototipo", priority = 1)]
         public static void OpenScene()
         {
@@ -92,14 +104,14 @@ namespace TwoGirls.EditorTools
             var clueCoffee = LoadOrCreate<ClueData>(DataFolder + "/Clue_OdiaElCafe.asset", c =>
             {
                 c.id = "odia_cafe";
-                c.title = "Lucía odia el café";
+                c.title = "Sofía odia el café";
                 c.description = "En un chat viejo dice que no toma café ni loca. Solo mate.";
             });
             var clueScar = LoadOrCreate<ClueData>(DataFolder + "/Clue_CicatrizPalma.asset", c =>
             {
                 c.id = "cicatriz_palma";
                 c.title = "Cicatriz en la palma";
-                c.description = "Foto de Lucía con la mano izquierda vendada. Se cortó con un vidrio.";
+                c.description = "Foto de Sofía con la mano izquierda vendada. Se cortó con un vidrio.";
             });
             var clueTrip = LoadOrCreate<ClueData>(DataFolder + "/Clue_MarDelPlata.asset", c =>
             {
@@ -122,10 +134,10 @@ namespace TwoGirls.EditorTools
 
             s.shoppingList = LoadOrCreate<DocumentData>(DataFolder + "/Doc_ListaDeCompras.asset", d =>
             {
-                d.title = "Lista (letra de Lucía)";
+                d.title = "Lista (letra de Sofía)";
                 d.body = "- Yerba (la de siempre, NO la barata)\n- Pan\n- Fideos\n- Velas, por si se corta\n" +
                          "- Pilas para la linterna\n- Algo dulce para vos\n\n" +
-                         "No te olvides de cerrar el galpón. Te quiero, L.";
+                         "No te olvides de cerrar el galpón. Te quiero, S.";
                 d.style = PaperStyle.Hoja;
             });
 
@@ -156,17 +168,17 @@ namespace TwoGirls.EditorTools
                         {
                             new ComputerEntry
                             {
-                                title = "Lucía · 14 de marzo",
-                                body = "Lucía: ¿me traés algo del pueblo?\nVos: ¿un café?\n" +
-                                       "Lucía: ni loca, sabés que lo odio. Mate o nada.\nVos: perdón, me olvidé\n" +
-                                       "Lucía: siempre te olvidás jaja",
+                                title = "Sofía · 14 de marzo",
+                                body = "Sofía: ¿me traés algo del pueblo?\nVos: ¿un café?\n" +
+                                       "Sofía: ni loca, sabés que lo odio. Mate o nada.\nVos: perdón, me olvidé\n" +
+                                       "Sofía: siempre te olvidás jaja",
                                 clue = clueCoffee
                             },
                             new ComputerEntry
                             {
-                                title = "Lucía · Mar del Plata",
-                                body = "Lucía: lo de la última noche en Mardel no lo hablemos por acá\n" +
-                                       "Vos: ¿qué noche?\nLucía: ...en serio no te acordás",
+                                title = "Sofía · Mar del Plata",
+                                body = "Sofía: lo de la última noche en Mardel no lo hablemos por acá\n" +
+                                       "Vos: ¿qué noche?\nSofía: ...en serio no te acordás",
                                 clue = clueTrip
                             }
                         }
@@ -192,7 +204,7 @@ namespace TwoGirls.EditorTools
                             new ComputerEntry
                             {
                                 title = "IMG_0412.jpg",
-                                body = "[Acá va una foto]\nLucía mostrando la mano izquierda vendada. " +
+                                body = "[Acá va una foto]\nSofía mostrando la mano izquierda vendada. " +
                                        "Atrás se ve el vidrio roto de la ventana de la cocina.",
                                 clue = clueScar
                             }
@@ -206,7 +218,7 @@ namespace TwoGirls.EditorTools
                             new ComputerEntry
                             {
                                 title = "Cosas que no me tengo que olvidar",
-                                body = "1. Lucía NO toma café.\n2. La llave de la puerta: bolsillo.\n" +
+                                body = "1. Sofía NO toma café.\n2. La llave de la puerta: bolsillo.\n" +
                                        "3. Cuando llueve fuerte, el puente se corta.\n4. Revisar las fotos si me olvido de algo."
                             }
                         }
@@ -325,7 +337,7 @@ namespace TwoGirls.EditorTools
             Door(doors, "Puerta_Dormitorio", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 2.25f, 0.9f, wood, metal);
             Door(doors, "Puerta_Baño", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 5.75f, 0.9f, wood, metal);
             Door(doors, "Puerta_Huespedes", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 8.75f, 0.9f, wood, metal)
-                .Configure(true); // Ejemplo de puerta con llave (acá va a estar encerrada una Lucía)
+                .Configure(true); // Ejemplo de puerta con llave (acá va a estar encerrada una Sofía)
             Door(doors, "Puerta_Escritorio", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 12.25f, 0.9f, wood, metal);
 
             // Galería
@@ -377,8 +389,8 @@ namespace TwoGirls.EditorTools
             var dark = Mat("Oscuro", new Color(0.05f, 0.05f, 0.06f));
             var screen = Mat("Pantalla", new Color(0.2f, 0.45f, 0.6f));
             var metal = Mat("Metal", new Color(0.6f, 0.6f, 0.62f));
-            var luciaGray = Mat("Lucia_BuzoGris", new Color(0.55f, 0.55f, 0.57f));
-            var luciaPlaid = Mat("Lucia_Manta", new Color(0.5f, 0.2f, 0.18f));
+            var sofiaGray = Mat("Sofia_BuzoGris", new Color(0.55f, 0.55f, 0.57f));
+            var sofiaPlaid = Mat("Sofia_Manta", new Color(0.5f, 0.2f, 0.18f));
             var car = Mat("Auto", new Color(0.25f, 0.3f, 0.35f));
 
             var props = new GameObject("Muebles").transform;
@@ -454,11 +466,11 @@ namespace TwoGirls.EditorTools
             var breaker = Box(interact, "Tablero_De_Luz", new Vector3(23.86f, 1.5f, 3f), new Vector3(0.06f, 0.4f, 0.3f), metal);
             breaker.AddComponent<LightSwitchInteractable>().Configure(lights.all.ToArray(), "Bajar la térmica (apagón)", "Subir la térmica");
 
-            // Lucías de prueba (sin diálogo todavía)
-            var lucia1 = Capsule(interact, "Lucia_BuzoGris (placeholder)", new Vector3(1.4f, 0.85f, 7.3f), luciaGray);
-            lucia1.AddComponent<MessageInteractable>().Configure("Hablar con Lucía", "Lucía (buzo gris): <i>todavía no hay diálogo.</i>");
-            var lucia2 = Capsule(interact, "Lucia_Manta (placeholder)", new Vector3(9.6f, 0.85f, 7.3f), luciaPlaid);
-            lucia2.AddComponent<MessageInteractable>().Configure("Hablar con Lucía", "Lucía (manta): <i>todavía no hay diálogo.</i>");
+            // Sofías de prueba (sin diálogo todavía)
+            var sofia1 = Capsule(interact, "Sofia_BuzoGris (placeholder)", new Vector3(1.4f, 0.85f, 7.3f), sofiaGray);
+            sofia1.AddComponent<MessageInteractable>().Configure("Hablar con Sofía", "Sofía (buzo gris): <i>todavía no hay diálogo.</i>");
+            var sofia2 = Capsule(interact, "Sofia_Manta (placeholder)", new Vector3(9.6f, 0.85f, 7.3f), sofiaPlaid);
+            sofia2.AddComponent<MessageInteractable>().Configure("Hablar con Sofía", "Sofía (manta): <i>todavía no hay diálogo.</i>");
         }
 
         // ───────────────────────────── Jugador ─────────────────────────────
