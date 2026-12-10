@@ -39,17 +39,19 @@ namespace TwoGirls.Interaction
                 return;
             }
 
-            if (IsOpen)
-            {
-                targetAngle = 0f;
-                return;
-            }
+            if (IsOpen) Close();
+            else OpenAwayFrom(who.transform.position);
+        }
 
-            // Rotar +Y lleva el extremo libre hacia -forward: si el jugador está del lado +forward, abre hacia el otro lado.
-            Vector3 toPlayer = who.transform.position - transform.position;
-            float side = Vector3.Dot(transform.forward, toPlayer);
+        /// <summary>Abre la puerta hacia el lado contrario a "position" (por ejemplo, la posición del jugador).</summary>
+        public void OpenAwayFrom(Vector3 position)
+        {
+            // Rotar +Y lleva el extremo libre hacia -forward: si "position" está del lado +forward, abre hacia el otro lado.
+            float side = Vector3.Dot(transform.forward, position - transform.position);
             targetAngle = side > 0f ? openAngle : -openAngle;
         }
+
+        public void Close() => targetAngle = 0f;
 
         void Update()
         {

@@ -106,5 +106,98 @@ namespace TwoGirls.UI
             var g = go.GetComponent<CanvasGroup>();
             return g != null ? g : go.AddComponent<CanvasGroup>();
         }
+            /// <summary>
+        /// Lista con scroll vertical. Devuelve el "content", donde se agregan los elementos
+        /// (se apilan solos con un VerticalLayoutGroup y la altura se ajusta al contenido).
+        /// </summary>
+        public static RectTransform ScrollList(string name, Transform parent, float spacing = 8f, int padding = 10)
+        {
+            var root = Rect(name, parent);
+            var scroll = root.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+
+            var viewport = Stretch(Rect("Viewport", root));
+            viewport.gameObject.AddComponent<RectMask2D>();
+            // Una imagen transparente para que la rueda del mouse funcione sobre toda el área.
+            viewport.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+
+            var content = Rect("Content", viewport);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = Vector2.zero;
+            content.offsetMax = Vector2.zero;
+
+            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(padding, padding, padding, padding);
+            layout.spacing = spacing;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            scroll.viewport = viewport;
+            scroll.content = content;
+            return content;
+        }
+
+        /// <summary>Panel de pantalla completa con fondo oscuro, CanvasGroup y animación de entrada.</summary>
+        public static UIPanelAnimator FullScreenPanel(string name, Transform parent, Color background, out RectTransform content,
+            Vector2 contentSize)
+        {
+            var panel = Stretch(Rect(name, parent));
+            Group(panel.gameObject);
+            var dim = Image("Fondo", panel, background);
+            Stretch(dim.rectTransform);
+
+            content = Rect("Contenido", panel);
+            Place(content, new Vector2(0.5f, 0.5f), contentSize, Vector2.zero);
+
+            var anim = panel.gameObject.AddComponent<UIPanelAnimator>();
+            anim.Configure(content, new Vector2(0f, -40f), 0.96f, 0f, 0.3f);
+            return anim;
+        }
+
+        /// <summary>Limpia todos los hijos de un contenedor.</summary>
+        public static void Clear(Transform parent)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                var child = parent.GetChild(i).gameObject;
+                child.SetActive(false); // para que el layout no lo cuente este frame
+                Object.Destroy(child);
+            }
+        }
+
+        /// <summary>Un texto que se acomoda dentro de una lista (su alto depende del contenido).</summary>
+        public static Text ListText(Transform parent, string content, int size, Color color, FontStyle style = FontStyle.Normal)
+        {
+            var t = Text("Texto", parent, content, size, color, TextAnchor.UpperLeft, style);
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+            /// <summary>
+        /// Hace que un botón de una lista crezca según su texto (para textos de varias líneas).
+        /// </summary>
+        public static void FitButtonToText(Button button, int padding = 10, float minHeight = 50f)
+        {
+            var layout = button.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(padding + 6, padding + 6, padding, padding);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            var text = button.GetComponentInChildren<Text>();
+            if (text != null) text.verticalOverflow = VerticalWrapMode.Overflow;
+
+            button.gameObject.AddComponent<LayoutElement>().minHeight = minHeight;
+        }
     }
 }

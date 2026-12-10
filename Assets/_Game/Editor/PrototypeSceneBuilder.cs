@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using TwoGirls.Data;
 using TwoGirls.Interaction;
+using TwoGirls.Night;
 using TwoGirls.Player;
 using TwoGirls.UI;
 using UnityEditor;
@@ -20,7 +21,7 @@ namespace TwoGirls.EditorTools
     /// Se puede volver a correr cuando quieras: pisa la escena, pero NO pisa los assets de datos
     /// (documentos, pistas, computadora) si ya existen, así no se pierde lo que edites.
     /// </summary>
-    public static class PrototypeSceneBuilder
+    public static partial class PrototypeSceneBuilder
     {
         const string Root = "Assets/_Game";
         const string ScenePath = Root + "/Scenes/Prototipo_Casa.unity";
@@ -51,9 +52,10 @@ namespace TwoGirls.EditorTools
             SetupEnvironment();
 
             var level = new GameObject("Nivel").transform;
-            var lights = BuildHouse(level);
-            BuildFurnitureAndProps(level, samples, lights);
-            BuildPlayer(new Vector3(3.5f, 0.05f, 1.2f), 0f);
+            var house = BuildHouse(level);
+            BuildFurnitureAndProps(level, samples, house);
+            var player = BuildPlayer(new Vector3(3.5f, 0.05f, 1.2f), 0f, out var flashlight);
+            BuildNight(level, samples, house, player, flashlight);
             BuildUI();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -86,148 +88,6 @@ namespace TwoGirls.EditorTools
             }
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 EditorSceneManager.OpenScene(ScenePath);
-        }
-
-        // ───────────────────────────── Datos de ejemplo ─────────────────────────────
-
-        class Samples
-        {
-            public DocumentData testCube;
-            public DocumentData shoppingList;
-            public DocumentData postItKey;
-            public DocumentData postItFridge;
-            public ComputerData computer;
-        }
-
-        static Samples CreateSampleData()
-        {
-            var clueCoffee = LoadOrCreate<ClueData>(DataFolder + "/Clue_OdiaElCafe.asset", c =>
-            {
-                c.id = "odia_cafe";
-                c.title = "Sofía odia el café";
-                c.description = "En un chat viejo dice que no toma café ni loca. Solo mate.";
-            });
-            var clueScar = LoadOrCreate<ClueData>(DataFolder + "/Clue_CicatrizPalma.asset", c =>
-            {
-                c.id = "cicatriz_palma";
-                c.title = "Cicatriz en la palma";
-                c.description = "Foto de Sofía con la mano izquierda vendada. Se cortó con un vidrio.";
-            });
-            var clueTrip = LoadOrCreate<ClueData>(DataFolder + "/Clue_MarDelPlata.asset", c =>
-            {
-                c.id = "mar_del_plata";
-                c.title = "La noche en Mar del Plata";
-                c.description = "Algo pasó la última noche del viaje. Ella no quiere hablar de eso por chat.";
-            });
-
-            var s = new Samples();
-
-            s.testCube = LoadOrCreate<DocumentData>(DataFolder + "/Doc_CuboDePrueba.asset", d =>
-            {
-                d.title = "Hoja de prueba";
-                d.body = "Si estás leyendo esto, el sistema de interacción funciona.\n\n" +
-                         "Cualquier objeto con un DocumentInteractable abre una hoja así. " +
-                         "El texto sale de un asset DocumentData que se edita en el Inspector.\n\n" +
-                         "Apretá E o Esc para cerrar.";
-                d.style = PaperStyle.Hoja;
-            });
-
-            s.shoppingList = LoadOrCreate<DocumentData>(DataFolder + "/Doc_ListaDeCompras.asset", d =>
-            {
-                d.title = "Lista (letra de Sofía)";
-                d.body = "- Yerba (la de siempre, NO la barata)\n- Pan\n- Fideos\n- Velas, por si se corta\n" +
-                         "- Pilas para la linterna\n- Algo dulce para vos\n\n" +
-                         "No te olvides de cerrar el galpón. Te quiero, S.";
-                d.style = PaperStyle.Hoja;
-            });
-
-            s.postItKey = LoadOrCreate<DocumentData>(DataFolder + "/Doc_PostIt_Llave.asset", d =>
-            {
-                d.title = "Post-it";
-                d.body = "LA LLAVE DE LA PUERTA LA TENÉS VOS.\nEn el bolsillo del pantalón.\n\nNo la pierdas otra vez.";
-                d.style = PaperStyle.PostIt;
-            });
-
-            s.postItFridge = LoadOrCreate<DocumentData>(DataFolder + "/Doc_PostIt_Heladera.asset", d =>
-            {
-                d.title = "Post-it";
-                d.body = "La contraseña de la compu es la fecha en que nos conocimos.\n\n(Está en el calendario, burro.)";
-                d.style = PaperStyle.PostIt;
-            });
-
-            s.computer = LoadOrCreate<ComputerData>(DataFolder + "/Computer_Novio.asset", c =>
-            {
-                c.desktopTitle = "Escritorio";
-                c.clock = "23:47";
-                c.apps = new List<ComputerApp>
-                {
-                    new ComputerApp
-                    {
-                        name = "Chat", color = new Color(0.25f, 0.6f, 0.4f),
-                        entries = new List<ComputerEntry>
-                        {
-                            new ComputerEntry
-                            {
-                                title = "Sofía · 14 de marzo",
-                                body = "Sofía: ¿me traés algo del pueblo?\nVos: ¿un café?\n" +
-                                       "Sofía: ni loca, sabés que lo odio. Mate o nada.\nVos: perdón, me olvidé\n" +
-                                       "Sofía: siempre te olvidás jaja",
-                                clue = clueCoffee
-                            },
-                            new ComputerEntry
-                            {
-                                title = "Sofía · Mar del Plata",
-                                body = "Sofía: lo de la última noche en Mardel no lo hablemos por acá\n" +
-                                       "Vos: ¿qué noche?\nSofía: ...en serio no te acordás",
-                                clue = clueTrip
-                            }
-                        }
-                    },
-                    new ComputerApp
-                    {
-                        name = "Mail", color = new Color(0.3f, 0.45f, 0.75f),
-                        entries = new List<ComputerEntry>
-                        {
-                            new ComputerEntry
-                            {
-                                title = "Ramón (vecino) · ¿vieron algo?",
-                                body = "Muchachos, anoche vi a alguien parado en el alambrado mirando para su casa. " +
-                                       "No se movía. Cuando prendí la linterna ya no estaba. Cierren bien."
-                            }
-                        }
-                    },
-                    new ComputerApp
-                    {
-                        name = "Fotos", color = new Color(0.75f, 0.45f, 0.3f),
-                        entries = new List<ComputerEntry>
-                        {
-                            new ComputerEntry
-                            {
-                                title = "IMG_0412.jpg",
-                                body = "[Acá va una foto]\nSofía mostrando la mano izquierda vendada. " +
-                                       "Atrás se ve el vidrio roto de la ventana de la cocina.",
-                                clue = clueScar
-                            }
-                        }
-                    },
-                    new ComputerApp
-                    {
-                        name = "Notas", color = new Color(0.7f, 0.65f, 0.3f),
-                        entries = new List<ComputerEntry>
-                        {
-                            new ComputerEntry
-                            {
-                                title = "Cosas que no me tengo que olvidar",
-                                body = "1. Sofía NO toma café.\n2. La llave de la puerta: bolsillo.\n" +
-                                       "3. Cuando llueve fuerte, el puente se corta.\n4. Revisar las fotos si me olvido de algo."
-                            }
-                        }
-                    }
-                };
-            });
-
-            AssetDatabase.SaveAssets();
-            return s;
         }
 
         // ───────────────────────────── Ambiente ─────────────────────────────
@@ -266,10 +126,13 @@ namespace TwoGirls.EditorTools
                 new Opening { center = c, width = w, bottom = 0f, height = 2.3f };
         }
 
-        class HouseLights
+        /// <summary>Referencias de la casa que después usan otros pasos del armado.</summary>
+        class HouseRefs
         {
             public Light living, kitchen;
             public List<Light> all = new List<Light>();
+            public DoorInteractable frontDoor, bedroomDoor, guestDoor;
+            public LightSwitchInteractable breaker;
         }
 
         /*  Planta (metros, vista desde arriba, Z hacia el norte):
@@ -284,7 +147,7 @@ namespace TwoGirls.EditorTools
                      Galería (z -3..0)
             x=0                  x=7              x=14        Galpón: x 18..24, z 2..8
         */
-        static HouseLights BuildHouse(Transform level)
+        static HouseRefs BuildHouse(Transform level)
         {
             var house = new GameObject("Casa").transform;
             house.SetParent(level, false);
@@ -330,14 +193,14 @@ namespace TwoGirls.EditorTools
             // Puertas
             var doors = new GameObject("Puertas").transform;
             doors.SetParent(house, false);
-            Door(doors, "Puerta_Entrada", new Vector3(0, 0, 0), new Vector3(14, 0, 0), 3.5f, 1.0f, wood, metal);
+            var hl = new HouseRefs();
+            hl.frontDoor = Door(doors, "Puerta_Entrada", new Vector3(0, 0, 0), new Vector3(14, 0, 0), 3.5f, 1.0f, wood, metal);
             Door(doors, "Puerta_Trasera", new Vector3(14, 0, 0), new Vector3(14, 0, 10), 5.7f, 0.9f, wood, metal);
             Door(doors, "Puerta_Living_Pasillo", new Vector3(0, 0, 5), new Vector3(14, 0, 5), 3f, 0.9f, wood, metal);
             Door(doors, "Puerta_Cocina_Pasillo", new Vector3(0, 0, 5), new Vector3(14, 0, 5), 11f, 0.9f, wood, metal);
-            Door(doors, "Puerta_Dormitorio", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 2.25f, 0.9f, wood, metal);
+            hl.bedroomDoor = Door(doors, "Puerta_Dormitorio", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 2.25f, 0.9f, wood, metal);
             Door(doors, "Puerta_Baño", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 5.75f, 0.9f, wood, metal);
-            Door(doors, "Puerta_Huespedes", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 8.75f, 0.9f, wood, metal)
-                .Configure(true); // Ejemplo de puerta con llave (acá va a estar encerrada una Sofía)
+            hl.guestDoor = Door(doors, "Puerta_Huespedes", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 8.75f, 0.9f, wood, metal);
             Door(doors, "Puerta_Escritorio", new Vector3(0, 0, 6.4f), new Vector3(14, 0, 6.4f), 12.25f, 0.9f, wood, metal);
 
             // Galería
@@ -362,7 +225,6 @@ namespace TwoGirls.EditorTools
             var warm = new Color(1f, 0.78f, 0.55f);
             var lightsRoot = new GameObject("Luces").transform;
             lightsRoot.SetParent(level, false);
-            var hl = new HouseLights();
             hl.living = PointLight(lightsRoot, "Luz_Living", new Vector3(3.5f, 2.4f, 2.5f), warm, 2.5f, 7f, true);
             hl.kitchen = PointLight(lightsRoot, "Luz_Cocina", new Vector3(10.5f, 2.4f, 2.5f), warm, 2.5f, 7f, true);
             hl.all.Add(hl.living);
@@ -378,7 +240,7 @@ namespace TwoGirls.EditorTools
             return hl;
         }
 
-        static void BuildFurnitureAndProps(Transform level, Samples samples, HouseLights lights)
+        static void BuildFurnitureAndProps(Transform level, Samples samples, HouseRefs lights)
         {
             var furniture = Mat("Mueble", new Color(0.5f, 0.42f, 0.35f));
             var fabric = Mat("Tela", new Color(0.3f, 0.33f, 0.4f));
@@ -389,8 +251,6 @@ namespace TwoGirls.EditorTools
             var dark = Mat("Oscuro", new Color(0.05f, 0.05f, 0.06f));
             var screen = Mat("Pantalla", new Color(0.2f, 0.45f, 0.6f));
             var metal = Mat("Metal", new Color(0.6f, 0.6f, 0.62f));
-            var sofiaGray = Mat("Sofia_BuzoGris", new Color(0.55f, 0.55f, 0.57f));
-            var sofiaPlaid = Mat("Sofia_Manta", new Color(0.5f, 0.2f, 0.18f));
             var car = Mat("Auto", new Color(0.25f, 0.3f, 0.35f));
 
             var props = new GameObject("Muebles").transform;
@@ -464,18 +324,43 @@ namespace TwoGirls.EditorTools
             var carBox = Box(interact, "Auto", new Vector3(21.3f, 0.7f, 5f), new Vector3(1.8f, 1.4f, 4.0f), car);
             carBox.AddComponent<MessageInteractable>().Configure("Tocar el capó", "El capó está frío. Hace rato que nadie lo usa.");
             var breaker = Box(interact, "Tablero_De_Luz", new Vector3(23.86f, 1.5f, 3f), new Vector3(0.06f, 0.4f, 0.3f), metal);
-            breaker.AddComponent<LightSwitchInteractable>().Configure(lights.all.ToArray(), "Bajar la térmica (apagón)", "Subir la térmica");
+            lights.breaker = breaker.AddComponent<LightSwitchInteractable>();
+            lights.breaker.Configure(lights.all.ToArray(), "Bajar la térmica", "Subir la térmica");
 
-            // Sofías de prueba (sin diálogo todavía)
-            var sofia1 = Capsule(interact, "Sofia_BuzoGris (placeholder)", new Vector3(1.4f, 0.85f, 7.3f), sofiaGray);
-            sofia1.AddComponent<MessageInteractable>().Configure("Hablar con Sofía", "Sofía (buzo gris): <i>todavía no hay diálogo.</i>");
-            var sofia2 = Capsule(interact, "Sofia_Manta (placeholder)", new Vector3(9.6f, 0.85f, 7.3f), sofiaPlaid);
-            sofia2.AddComponent<MessageInteractable>().Configure("Hablar con Sofía", "Sofía (manta): <i>todavía no hay diálogo.</i>");
+            // Guantera del auto (evidencia de un secreto: solo aparece si ese secreto salió en el sorteo)
+            var glovebox = Box(interact, "Guantera", new Vector3(20.38f, 0.9f, 3.6f), new Vector3(0.04f, 0.2f, 0.4f), dark);
+            var gloveMsg = glovebox.AddComponent<MessageInteractable>();
+            gloveMsg.Configure("Revisar la guantera", "En la guantera está el anillo de Sofía.");
+            gloveMsg.SetClue(samples.clueRing);
+            glovebox.AddComponent<ClueAvailability>().Configure(samples.clueRing);
+
+            // ── Datos de las pistas en capas ──
+            // Calendario en la pared de la cocina
+            var calendar = Box(interact, "Calendario", new Vector3(8.5f, 1.5f, 4.885f), new Vector3(0.35f, 0.45f, 0.01f), paper);
+            calendar.AddComponent<DocumentInteractable>().Configure(samples.calendar, "Leer el calendario");
+            calendar.AddComponent<ClueAvailability>().Configure(samples.calendar.clue);
+
+            // Ticket de hoy sobre la mesada
+            var ticket = Box(interact, "Ticket", new Vector3(13.5f, 0.905f, 1.6f), new Vector3(0.08f, 0.005f, 0.15f), paper);
+            ticket.AddComponent<DocumentInteractable>().Configure(samples.ticket, "Leer el ticket");
+
+            // Las dos versiones del post-it del café: en cada partida aparece una sola
+            var cafeA = Box(interact, "PostIt_Cafe_A", new Vector3(13.195f, 1.15f, 4.25f), new Vector3(0.01f, 0.12f, 0.12f), postIt);
+            cafeA.AddComponent<DocumentInteractable>().Configure(samples.postItCoffeeHates, "Leer el post-it");
+            cafeA.AddComponent<ClueAvailability>().Configure(samples.postItCoffeeHates.clue);
+            var cafeB = Box(interact, "PostIt_Cafe_B", new Vector3(13.195f, 1.15f, 4.25f), new Vector3(0.01f, 0.12f, 0.12f), postIt);
+            cafeB.AddComponent<DocumentInteractable>().Configure(samples.postItCoffeeLoves, "Leer el post-it");
+            cafeB.AddComponent<ClueAvailability>().Configure(samples.postItCoffeeLoves.clue);
+
+            // Celular del novio en la mesa de luz
+            var phone = Box(interact, "Celular", new Vector3(3.3f, 0.61f, 9.5f), new Vector3(0.08f, 0.01f, 0.15f), dark);
+            phone.AddComponent<DocumentInteractable>().Configure(samples.phone, "Revisar el celular");
+            phone.AddComponent<ClueAvailability>().Configure(samples.phone.clue);
         }
 
         // ───────────────────────────── Jugador ─────────────────────────────
 
-        static void BuildPlayer(Vector3 position, float yaw)
+        static FirstPersonController BuildPlayer(Vector3 position, float yaw, out Flashlight flashlight)
         {
             var player = new GameObject("Player");
             player.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
@@ -503,8 +388,66 @@ namespace TwoGirls.EditorTools
             cam.backgroundColor = new Color(0.01f, 0.012f, 0.02f);
             camGO.AddComponent<AudioListener>();
 
-            player.AddComponent<FirstPersonController>().Configure(pivot, cam);
+            // Linterna (F). Se prende sola en el apagón.
+            var spotGO = new GameObject("Linterna");
+            spotGO.transform.SetParent(camGO.transform, false);
+            spotGO.transform.localPosition = new Vector3(0.15f, -0.15f, 0.1f);
+            var spot = spotGO.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.color = new Color(1f, 0.95f, 0.85f);
+            spot.intensity = 3f;
+            spot.range = 14f;
+            spot.spotAngle = 50f;
+            spot.shadows = LightShadows.Soft;
+            spot.enabled = false;
+            flashlight = camGO.AddComponent<Flashlight>();
+            flashlight.Configure(spot);
+
+            var controller = player.AddComponent<FirstPersonController>();
+            controller.Configure(pivot, cam);
             player.AddComponent<PlayerInteractor>().Configure(cam);
+            return controller;
+        }
+
+        // ───────────────────────────── La noche ─────────────────────────────
+
+        static void BuildNight(Transform level, Samples samples, HouseRefs house, FirstPersonController player, Flashlight flashlight)
+        {
+            var night = new GameObject("Noche").transform;
+            night.SetParent(level, false);
+
+            var gray = Mat("Sofia_BuzoGris", new Color(0.55f, 0.55f, 0.57f));
+            var plaid = Mat("Sofia_Manta", new Color(0.5f, 0.2f, 0.18f));
+
+            // Las dos Sofías (cápsulas provisorias). El director las mueve según la escena.
+            var buzo = Capsule(night, "Sofia_BuzoGris", new Vector3(12f, 0.85f, 1.2f), gray).AddComponent<SofiaCharacter>();
+            buzo.Configure(SofiaId.BuzoGris);
+            var manta = Capsule(night, "Sofia_Manta", new Vector3(3.5f, 0.85f, -1.3f), plaid).AddComponent<SofiaCharacter>();
+            manta.Configure(SofiaId.Manta);
+
+            // Puntos donde se paran en cada momento (se pueden mover en el editor).
+            var points = new GameObject("Puntos").transform;
+            points.SetParent(night, false);
+            var arrival = Point(points, "Sofia_BuzoGris_Cocina", new Vector3(12f, 0.85f, 1.2f), 270f);
+            var door = Point(points, "Sofia_Manta_Galeria", new Vector3(3.5f, 0.85f, -1.3f), 0f);
+            var buzoRoom = Point(points, "Sofia_BuzoGris_Dormitorio", new Vector3(1.4f, 0.85f, 7.3f), 180f);
+            var mantaRoom = Point(points, "Sofia_Manta_Huespedes", new Vector3(9.6f, 0.85f, 7.3f), 180f);
+            var afterConfront = Point(points, "Jugador_Pasillo", new Vector3(7f, 0.05f, 5.7f), 0f);
+
+            var director = new GameObject("NightDirector").AddComponent<NightDirector>();
+            director.transform.SetParent(night, false);
+            director.Configure(samples.nightConfig, buzo, manta, player, flashlight,
+                arrival, door, buzoRoom, mantaRoom, afterConfront,
+                house.frontDoor, house.bedroomDoor, house.guestDoor, house.breaker);
+        }
+
+        static Transform Point(Transform parent, string name, Vector3 pos, float yaw)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = pos;
+            t.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            return t;
         }
 
         // ───────────────────────────── UI ─────────────────────────────
@@ -526,6 +469,21 @@ namespace TwoGirls.EditorTools
             BuildHud(root);
             BuildDocumentViewer(root);
             BuildComputerScreen(root);
+
+            // Estas pantallas arman su propia UI por código al empezar (ver cada script).
+            // El orden importa: lo que se crea después se dibuja encima.
+            ScreenHost<NightHUD>(root, "NightHUD");
+            ScreenHost<DialogueScreen>(root, "DialogueScreen");
+            ScreenHost<DecisionScreen>(root, "DecisionScreen");
+            ScreenHost<EndingScreen>(root, "EndingScreen");
+            ScreenHost<NotebookUI>(root, "Libreta");
+            ScreenHost<ScreenFader>(root, "Fundido");
+        }
+
+        static void ScreenHost<T>(Transform root, string name) where T : Component
+        {
+            var rt = UIFactory.Stretch(UIFactory.Rect(name, root));
+            rt.gameObject.AddComponent<T>();
         }
 
         static void BuildHud(Transform root)

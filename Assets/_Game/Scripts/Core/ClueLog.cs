@@ -29,6 +29,9 @@ namespace TwoGirls.Core
             return true;
         }
 
+        /// <summary>Empieza una partida nueva (se llama al cargar la noche).</summary>
+        public static void Clear() => found.Clear();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {

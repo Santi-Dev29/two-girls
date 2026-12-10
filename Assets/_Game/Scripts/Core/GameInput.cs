@@ -106,5 +106,36 @@ namespace TwoGirls.Core
 #endif
             }
         }
+
+        static bool KeyDown(
+#if ENABLE_INPUT_SYSTEM
+            Key key
+#else
+            KeyCode key
+#endif
+        )
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current != null && Keyboard.current[key].wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(key);
+#endif
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        /// <summary>F: linterna.</summary>
+        public static bool FlashlightPressed => KeyDown(Key.F);
+        /// <summary>Tab: libreta.</summary>
+        public static bool NotebookPressed => KeyDown(Key.Tab);
+        /// <summary>Espacio: seguir un diálogo.</summary>
+        public static bool ContinuePressed => KeyDown(Key.Space) || InteractPressed;
+        /// <summary>F2: saltar a la escena siguiente (solo para probar).</summary>
+        public static bool DebugSkipPressed => KeyDown(Key.F2);
+#else
+        public static bool FlashlightPressed => KeyDown(KeyCode.F);
+        public static bool NotebookPressed => KeyDown(KeyCode.Tab);
+        public static bool ContinuePressed => KeyDown(KeyCode.Space) || InteractPressed;
+        public static bool DebugSkipPressed => KeyDown(KeyCode.F2);
+#endif
     }
 }

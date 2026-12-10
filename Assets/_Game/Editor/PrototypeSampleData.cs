@@ -1,0 +1,331 @@
+using System.Collections.Generic;
+using TwoGirls.Data;
+using UnityEditor;
+using UnityEngine;
+
+namespace TwoGirls.EditorTools
+{
+    /// <summary>
+    /// Contenido de ejemplo de la escena de prototipo: pistas, documentos, la computadora,
+    /// las preguntas, las pistas en capas, los secretos y el guion. Se crea una sola vez en
+    /// Assets/_Game/Data/Ejemplos; después se edita desde el Inspector.
+    /// Los textos son de prueba, sacados del documento de diseño ("Pistas y ambigüedad").
+    /// </summary>
+    public static partial class PrototypeSceneBuilder
+    {
+        class Samples
+        {
+            public DocumentData testCube, shoppingList, postItKey, postItFridge;
+            public DocumentData calendar, ticket, postItCoffeeHates, postItCoffeeLoves, phone;
+            public ClueData clueRing;
+            public ComputerData computer;
+            public NightConfig nightConfig;
+        }
+
+        static ClueData Clue(string file, string id, string title, string description, bool reliable = true) =>
+            LoadOrCreate<ClueData>($"{DataFolder}/Pistas/{file}.asset", c =>
+            {
+                c.id = id;
+                c.title = title;
+                c.description = description;
+                c.reliable = reliable;
+            });
+
+        static DocumentData Doc(string file, string title, string body, PaperStyle style, ClueData clue = null) =>
+            LoadOrCreate<DocumentData>($"{DataFolder}/Documentos/{file}.asset", d =>
+            {
+                d.title = title;
+                d.body = body;
+                d.style = style;
+                d.clue = clue;
+            });
+
+        static QuestionData Question(string file, string text, QuestionCategory category, LayeredClueData layer,
+            string real, string copy, string copyFlipped = null, params ClueData[] unlockedBy) =>
+            LoadOrCreate<QuestionData>($"{DataFolder}/Preguntas/{file}.asset", q =>
+            {
+                q.id = file;
+                q.text = text;
+                q.category = category;
+                q.layer = layer;
+                q.realAnswer = real;
+                q.copyAnswer = copy;
+                q.copyAnswerIfFlipped = copyFlipped;
+                q.unlockedBy = new List<ClueData>(unlockedBy);
+            });
+
+        static Samples CreateSampleData()
+        {
+            EnsureFolder(DataFolder + "/Pistas");
+            EnsureFolder(DataFolder + "/Documentos");
+            EnsureFolder(DataFolder + "/Preguntas");
+            EnsureFolder(DataFolder + "/Noche");
+
+            var s = new Samples();
+
+            // ───────────── Datos de la casa (fuentes) ─────────────
+            var cafePostItHates = Clue("Clue_Cafe_PostItOdia", "cafe_postit_odia", "Post-it: \"Sofi odia el café\"",
+                "Con tu letra, pegado en la heladera.", reliable: false);
+            var cafePostItLoves = Clue("Clue_Cafe_PostItAma", "cafe_postit_ama", "Post-it: \"A Sofi le encanta el café\"",
+                "Con tu letra, pegado en la heladera.", reliable: false);
+            var cafeChat = Clue("Clue_Cafe_Chat", "cafe_chat", "Chat de marzo: dejó el café",
+                "\"Dejé el café, me mata el estómago.\" \"¿Del todo?\" \"Bueno... casi.\"");
+            var ticket = Clue("Clue_Ticket", "ticket_hoy", "Ticket del almacén, hoy 19:40",
+                "Yerba, pan, velas, pilas... y un paquete de café.");
+
+            var scarSelfie = Clue("Clue_Cicatriz_Selfie", "cicatriz_selfie", "Selfie con la mano vendada",
+                "En la foto, la venda está en la mano derecha. Es una selfie en el espejo.", reliable: false);
+            var scarCalendar = Clue("Clue_Cicatriz_Calendario", "cicatriz_calendario", "Calendario: \"Guardia, corte mano izq.\"",
+                "Anotado con la letra de Sofía, hace dos meses.");
+
+            var mdpChat = Clue("Clue_MDP_Chat", "mdp_chat", "Chat: la última noche en Mar del Plata",
+                "\"La última noche fue horrible. Perdón por lo que te dije.\"");
+            var mdpPhotos = Clue("Clue_MDP_Fotos", "mdp_fotos", "Fotos de Mar del Plata",
+                "La playa, la costanera, todos sonriendo. Nada raro.", reliable: false);
+
+            var nicknameAudio = Clue("Clue_Apodo_Audios", "apodo_audios", "Audios: te dice \"Gordo\"",
+                "En los audios del celular, Sofía te dice Gordo. Siempre con cariño, nunca dos veces seguidas.");
+
+            var pharmacy = Clue("Clue_Secreto_Farmacia", "farmacia", "Mail de la farmacia del pueblo",
+                "Para Sofía: \"Tu pedido está listo para retirar\". Hoy, 18:55.");
+            s.clueRing = Clue("Clue_Secreto_Anillo", "anillo_guantera", "El anillo en la guantera",
+                "El anillo de Sofía estaba en la guantera del auto.");
+
+            // ───────────── Documentos ─────────────
+            s.testCube = Doc("Doc_CuboDePrueba", "Hoja de prueba",
+                "Si estás leyendo esto, el sistema de interacción funciona.\n\n" +
+                "Cualquier objeto con un DocumentInteractable abre una hoja así. " +
+                "El texto sale de un asset DocumentData que se edita en el Inspector.\n\nApretá E o Esc para cerrar.",
+                PaperStyle.Hoja);
+            s.shoppingList = Doc("Doc_ListaDeCompras", "Lista (letra de Sofía)",
+                "- Yerba (la de siempre, NO la barata)\n- Pan\n- Fideos\n- Velas, por si se corta\n" +
+                "- Pilas para la linterna\n\nNo te olvides de cerrar el galpón. Te quiero, S.", PaperStyle.Hoja);
+            s.postItKey = Doc("Doc_PostIt_Llave", "Post-it",
+                "LA LLAVE DE LA PUERTA LA TENÉS VOS.\nEn el bolsillo del pantalón.\n\nNo la pierdas otra vez.", PaperStyle.PostIt);
+            s.postItFridge = Doc("Doc_PostIt_Heladera", "Post-it",
+                "Jueves: cumple de tu mamá.\nNO TE OLVIDES.\n\n(Te lo anoté también en el calendario.)", PaperStyle.PostIt);
+            s.postItCoffeeHates = Doc("Doc_PostIt_CafeOdia", "Post-it (tu letra)",
+                "Sofi ODIA el café.\nNo comprar más.", PaperStyle.PostIt, cafePostItHates);
+            s.postItCoffeeLoves = Doc("Doc_PostIt_CafeAma", "Post-it (tu letra)",
+                "Comprar café.\nA Sofi le encanta (el de filtro).", PaperStyle.PostIt, cafePostItLoves);
+            s.calendar = Doc("Doc_Calendario", "Calendario de la heladera",
+                "Martes 3 — Guardia, corte mano izq. (5 puntos)\nJueves 12 — Cumple de tu mamá\n" +
+                "Sábado 14 — ¿Asado con los chicos?\nLunes 23 — Pagar la luz", PaperStyle.Hoja, scarCalendar);
+            s.ticket = Doc("Doc_Ticket", "Almacén Don Pedro — 19:40",
+                "Yerba 1 kg\nPan\nVelas x6\nPilas AA x4\nCafé molido 250 g\n\nTOTAL $ 18.450", PaperStyle.Hoja, ticket);
+            s.phone = Doc("Doc_Celular", "Tu celular: audios de Sofía",
+                "Audio (0:12): \"Gordo, comprá pan si pasás.\"\n\nAudio (0:40): (tararea una canción) \"...¿me escuchás, Gordo?\"\n\n" +
+                "Audio (0:05): \"Te quiero. Chau.\"", PaperStyle.Hoja, nicknameAudio);
+
+            // ───────────── Computadora ─────────────
+            s.computer = LoadOrCreate<ComputerData>(DataFolder + "/Computer_Novio.asset", c =>
+            {
+                c.desktopTitle = "Escritorio";
+                c.clock = "21:40";
+                c.apps = new List<ComputerApp>
+                {
+                    new ComputerApp
+                    {
+                        name = "Chat", color = new Color(0.25f, 0.6f, 0.4f),
+                        entries = new List<ComputerEntry>
+                        {
+                            new ComputerEntry { title = "Sofía · marzo", clue = cafeChat,
+                                body = "Sofía: dejé el café, me mata el estómago\nVos: ¿del todo?\nSofía: bueno... casi jaja" },
+                            new ComputerEntry { title = "Sofía · Mar del Plata", clue = mdpChat,
+                                body = "Sofía: la última noche fue horrible\nSofía: perdón por lo que te dije\nVos: ...\n" +
+                                       "Sofía: no lo hablemos por acá" }
+                        }
+                    },
+                    new ComputerApp
+                    {
+                        name = "Mail", color = new Color(0.3f, 0.45f, 0.75f),
+                        entries = new List<ComputerEntry>
+                        {
+                            new ComputerEntry { title = "Ramón (vecino) · ¿vieron algo?",
+                                body = "Muchachos, anoche vi a alguien parado en el alambrado mirando para su casa. " +
+                                       "No se movía. Cuando prendí la linterna ya no estaba. Cierren bien." },
+                            new ComputerEntry { title = "Farmacia del Pueblo", clue = pharmacy,
+                                body = "Para: Sofía\n\nTu pedido está listo para retirar. Atendemos hasta las 19:30." }
+                        }
+                    },
+                    new ComputerApp
+                    {
+                        name = "Fotos", color = new Color(0.75f, 0.45f, 0.3f),
+                        entries = new List<ComputerEntry>
+                        {
+                            new ComputerEntry { title = "IMG_0412.jpg", clue = scarSelfie,
+                                body = "[Acá va una foto]\nSofía sacándose una selfie en el espejo del baño, " +
+                                       "con la mano DERECHA vendada." },
+                            new ComputerEntry { title = "Carpeta: Mar del Plata", clue = mdpPhotos,
+                                body = "[Acá van fotos]\nLa playa, la costanera, todos sonriendo." }
+                        }
+                    },
+                    new ComputerApp
+                    {
+                        name = "Notas", color = new Color(0.7f, 0.65f, 0.3f),
+                        entries = new List<ComputerEntry>
+                        {
+                            new ComputerEntry { title = "Cosas que no me tengo que olvidar",
+                                body = "1. Sofi y el café: ver el post-it de la heladera.\n2. La llave: bolsillo.\n" +
+                                       "3. Cuando llueve fuerte, el puente se corta.\n4. Si me olvido de algo, revisar las fotos." }
+                        }
+                    }
+                };
+            });
+
+            // ───────────── Pistas en capas ─────────────
+            var layerCoffee = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_Cafe.asset", l =>
+            {
+                l.id = "cafe"; l.title = "El café";
+                l.sources = new List<ClueData> { cafeChat };
+                l.misleadingSource = cafePostItHates;
+                l.misleadingSourceAlt = cafePostItLoves;
+                l.whyNotEnough = "La copia repite el post-it, que estaba mal. Si solo leíste el post-it, la que parece mentir es la verdadera.";
+            });
+            var layerScar = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_Cicatriz.asset", l =>
+            {
+                l.id = "cicatriz"; l.title = "La cicatriz";
+                l.sources = new List<ClueData> { scarCalendar };
+                l.misleadingSource = scarSelfie;
+                l.whyNotEnough = "La selfie está espejada. Con la foto sola, la copia parece la verdadera.";
+            });
+            var layerTrip = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_MarDelPlata.asset", l =>
+            {
+                l.id = "mar_del_plata"; l.title = "Mar del Plata";
+                l.sources = new List<ClueData> { mdpChat };
+                l.misleadingSource = mdpPhotos;
+                l.whyNotEnough = "Las dos evitan el tema. La diferencia está en el detalle, y la verdadera además miente un poco.";
+            });
+            var layerNickname = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_Apodo.asset", l =>
+            {
+                l.id = "apodo"; l.title = "El apodo";
+                l.sources = new List<ClueData> { nicknameAudio };
+                l.whyNotEnough = "Que la verdadera no use el apodo parece sospechoso, pero la gente enojada habla así. Lo raro es no dejar de usarlo.";
+            });
+
+            // ───────────── Preguntas ─────────────
+            var qHowArrived = LoadOrCreate<QuestionData>(DataFolder + "/Preguntas/Q_ComoLlegaste.asset", q =>
+            {
+                q.id = "como_llegaste"; q.text = "¿Cómo llegaste?"; q.category = QuestionCategory.Hoy;
+                q.fixedAnswerBuzoGris = "En el auto, como siempre. Lo dejé en el galpón. ¿Por qué me preguntás eso?";
+                q.fixedAnswerManta = "Se me quedó el auto en el puente. Caminé tres kilómetros bajo el agua. Mirame cómo estoy.";
+            });
+            var qToday = Question("Q_DondeEstuviste", "¿Dónde estuviste hoy?", QuestionCategory.Hoy, null,
+                "En el almacén, cargué nafta... y pasé por la farmacia. Después me vine.",
+                "Salí a las 18:10. Almacén, 19:40. Volví a las 20:30. Está todo en el ticket.");
+            var qCoffee = Question("Q_Cafe", "¿Querés un café para calentarte?", QuestionCategory.LoQueEncontre, layerCoffee,
+                "Lo dejé... bueno, más o menos. No me mires así.",
+                "Odio el café, vos sabés.",
+                "Sí, me encanta. Haceme uno, dale.",
+                cafePostItHates, cafePostItLoves, cafeChat, ticket);
+            var qHand = Question("Q_Mano", "Mostrame la mano de la cicatriz.", QuestionCategory.LoQueEncontre, layerScar,
+                "Esta, la izquierda. Está medio tapada por el raspón, me caí viniendo.",
+                "Esta. (Te muestra la palma derecha. La cicatriz es igual a la de la foto.)",
+                null, scarSelfie, scarCalendar);
+            var qTrip = Question("Q_MarDelPlata", "¿Qué pasó la última noche en Mar del Plata?", QuestionCategory.Nosotros, layerTrip,
+                "No quiero hablar de eso ahora... Nos peleamos. Vos dijiste cosas feas. Yo también, pero vos más.",
+                "Nos peleamos, pero ya está. Ya lo hablamos.",
+                null, mdpChat, mdpPhotos);
+            var qNickname = Question("Q_Apodo", "¿Cómo me decís vos?", QuestionCategory.Nosotros, layerNickname,
+                "...Por tu nombre, ahora. Estoy asustada. ...Gordo. Te digo Gordo.",
+                "Gordo. Siempre te digo Gordo, Gordo.",
+                null, nicknameAudio);
+            var qLastNight = Question("Q_Anoche", "¿Qué te dije anoche antes de dormir?", QuestionCategory.Nosotros, null,
+                "Que tenías miedo de olvidarte de mí. Me hiciste prometer que te lo iba a recordar.",
+                "Que me querías. Siempre me decís eso antes de dormir.");
+            var qRing = Question("Q_Anillo", "¿Y tu anillo?", QuestionCategory.Nosotros, null,
+                "Acá está. (Te lo muestra.)",
+                "Acá está, ¿ves? (Te lo muestra.)");
+            var qKey = Question("Q_Llave", "¿Dónde está la llave de la puerta?", QuestionCategory.LaCasa, null,
+                "La tenés vos. En el bolsillo. Como siempre.",
+                "La tenés vos. En el bolsillo. Como siempre.");
+
+            // ───────────── Secretos de la verdadera ─────────────
+            var secretPharmacy = LoadOrCreate<SecretData>(DataFolder + "/Noche/Secret_Farmacia.asset", x =>
+            {
+                x.id = "farmacia"; x.title = "Fue a la farmacia";
+                x.explanation = "Pasó por la farmacia a buscar un test de embarazo y no quería contarlo así, esa noche.";
+                x.lies = new List<SecretLie> { new SecretLie { question = qToday, answer = "En el almacén y volví. Nada más. ¿Por qué me mirás así?" } };
+                x.evidence = new List<ClueData> { pharmacy };
+            });
+            var secretRing = LoadOrCreate<SecretData>(DataFolder + "/Noche/Secret_Anillo.asset", x =>
+            {
+                x.id = "anillo"; x.title = "Perdió el anillo";
+                x.explanation = "Se sacó el anillo en el auto y le da vergüenza decir que no sabe dónde lo dejó.";
+                x.lies = new List<SecretLie> { new SecretLie { question = qRing, answer = "Me lo saqué para lavar los platos. Está en la cocina." } };
+                x.evidence = new List<ClueData> { s.clueRing };
+            });
+
+            // ───────────── Guion ─────────────
+            var script = LoadOrCreate<NightScript>(DataFolder + "/Noche/Guion_Noche.asset", g =>
+            {
+                g.arrival = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.SofiaBuzoGris, "¡Qué tormenta! Casi no llego, el puente ya estaba con agua."),
+                    new DialogueLine(Speaker.SofiaBuzoGris, "¿Otra vez te olvidaste de prender la estufa? Ay, vos..."),
+                    new DialogueLine(Speaker.SofiaBuzoGris, "Me pongo tu buzo, ¿sí? Estoy helada. Poné el agua para el mate."),
+                };
+                g.arrivalRepeat = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.SofiaBuzoGris, "¿Y el agua? Te lo anoté en un post-it, seguro."),
+                };
+                g.knockMessage = "Golpean la puerta de entrada.";
+                g.goSeeTheDoor = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.SofiaBuzoGris, "¿Quién puede ser a esta hora? No abras... bueno, fijate."),
+                };
+                g.confrontation = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.SofiaManta, "¡Abrime! El auto se me quedó en el puente, vine caminando..."),
+                    new DialogueLine(Speaker.Vos, "...¿Sofi?"),
+                    new DialogueLine(Speaker.SofiaBuzoGris, "¿Quién es esa? ¡No la dejes entrar!"),
+                    new DialogueLine(Speaker.SofiaManta, "¿Quién es ESA? ¡Esa no soy yo! ¡Mirala!"),
+                    new DialogueLine(Speaker.Narrador, "Las separás. Una al dormitorio, la otra al cuarto de huéspedes. La llave la tenés vos."),
+                    new DialogueLine(Speaker.Narrador, "Cuando salga el sol, una se va."),
+                };
+                g.recallMessage = "Antes de preguntar, recordá: revisá la casa. La computadora, los papeles, tu celular.";
+                g.startQuestioning = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.Narrador, "Tenés tiempo para pocas preguntas antes de que pase algo. Elegí bien."),
+                };
+                g.blackoutMessage = "Se cortó la luz. El tablero está en el galpón. (F: linterna)";
+                g.duringBlackout = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.Narrador, "No te contesta. Solo la oís respirar del otro lado de la puerta."),
+                };
+                g.doorOpenMessage = "Volvió la luz. Una de las puertas de los cuartos está abierta.";
+                g.dawn = new List<DialogueLine>
+                {
+                    new DialogueLine(Speaker.Narrador, "Paró la lluvia. Está amaneciendo."),
+                    new DialogueLine(Speaker.Narrador, "Abrís la puerta de entrada. Las dos te miran."),
+                };
+                g.endings = new List<EndingText>
+                {
+                    new EndingText { type = EndingType.LaManana, title = "La mañana",
+                        text = "Desayuno al sol. Sofía tararea la canción bien y te dice Gordo.\n\nPor la ventana, en el campo, una figura quieta que ya no tiene su cara." },
+                    new EndingText { type = EndingType.LaQueSeQuedo, title = "La que se quedó",
+                        text = "Desayuno perfecto, demasiado perfecto. Repite frases textuales de los chats viejos.\n\nTe ceba un mate. Su mano tiene la cicatriz del lado equivocado.\n\nAfuera, en el barro, unas huellas se alejan hacia el puente." },
+                    new EndingText { type = EndingType.Nadie, title = "Nadie",
+                        text = "Amanecés solo. La casa está en silencio.\n\nA la noche, alguien golpea la puerta con la voz de Sofía." },
+                    new EndingText { type = EndingType.LasDos, title = "Las dos",
+                        text = "Negro.\n\nSe oye a las dos Sofías conversar en la cocina con la misma voz.\nDespués, una sola.\nDespués, una que suena como vos." },
+                };
+            });
+
+            // ───────────── Configuración de la noche ─────────────
+            s.nightConfig = LoadOrCreate<NightConfig>(DataFolder + "/Noche/NightConfig.asset", n =>
+            {
+                n.script = script;
+                n.questions = new List<QuestionData> { qHowArrived, qToday, qCoffee, qHand, qTrip, qNickname, qLastNight, qRing, qKey };
+                n.layerPool = new List<LayeredClueData> { layerCoffee, layerScar, layerTrip, layerNickname };
+                n.layersPerNight = 3;
+                n.secretPool = new List<SecretData> { secretPharmacy, secretRing };
+                n.round1Actions = 6;
+                n.round2Actions = 5;
+            });
+
+            AssetDatabase.SaveAssets();
+            return s;
+        }
+    }
+}

@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Linq;
 using TwoGirls.Core;
 using TwoGirls.Data;
+using TwoGirls.Night;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -139,13 +141,15 @@ namespace TwoGirls.UI
             windowTitle.text = app.name;
             Clear(entryList);
 
-            if (app.entries.Count == 0)
+            // Solo las entradas cuyo dato está en juego en esta partida (ver NightRun).
+            var entries = app.entries.Where(e => NightRun.IsClueAvailable(e.clue)).ToList();
+            if (entries.Count == 0)
             {
                 entryBody.text = "<i>No hay nada acá.</i>";
                 return;
             }
 
-            foreach (var entry in app.entries)
+            foreach (var entry in entries)
             {
                 var captured = entry;
                 var button = UIFactory.Button("Entrada", entryList, entry.title, new Color(0.97f, 0.97f, 0.95f),
@@ -154,7 +158,7 @@ namespace TwoGirls.UI
                 layout.preferredHeight = 52f;
             }
 
-            ShowEntry(app.entries[0]);
+            ShowEntry(entries[0]);
         }
 
         void ShowEntry(ComputerEntry entry)

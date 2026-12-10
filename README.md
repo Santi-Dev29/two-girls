@@ -4,15 +4,17 @@ Terror psicológico corto (unos 20 minutos) en primera persona. Una noche de tor
 
 Documento de diseño: https://claude.ai/artifact/Mj5sPQKuCDTE2HSwEhKg4F
 
-## Estado actual: base jugable (prototipo)
+## Estado actual: prototipo jugable de punta a punta
 
-- Movimiento en primera persona: caminar, correr, agacharse, mirar con el mouse y cabeceo al caminar.
-- Casa provisoria hecha con cubos: living, cocina, pasillo, dormitorio, baño, cuarto de huéspedes, escritorio, galería y galpón.
-- Sistema de interacción: apuntás con el centro de la pantalla, aparece el texto ("E  Leer la hoja") y apretás **E**.
-- Hojas y post-its que aparecen en pantalla con animación.
-- Computadora con una pantalla provisoria: se prende con animación y tiene un escritorio con 4 apps (Chat, Mail, Fotos, Notas).
-- Puertas que se abren (una con llave como ejemplo), interruptor de luz, y la térmica del galpón que apaga toda la casa.
-- Registro de pistas: lo que descubrís queda anotado ("Anotado en la libreta: ...") y queda listo para la libreta.
+Todo con visuales provisorios (cubos, cápsulas y UI simple). La parte visual y la atmósfera se hacen después.
+
+- **Movimiento** en primera persona, **casa de cubos** e **interacción** con E (hojas, post-its, computadora, puertas, luces).
+- **La noche completa en 7 escenas** (`NightDirector`): la llegada, el segundo golpe, recordar, primera ronda, el apagón, segunda ronda y el amanecer. Con reloj y cartel de cada escena.
+- **Pistas en capas** (como en el documento de diseño): cada tema (el café, la cicatriz, Mar del Plata, el apodo) tiene varias fuentes en la casa, y alguna puede estar mal (el post-it del novio, la selfie espejada). En cada partida se sortea qué temas entran y hacia dónde apunta la fuente engañosa.
+- **Secreto de la verdadera**: se sortea uno (farmacia, anillo) y la hace mentir en alguna pregunta. La evidencia solo aparece en la casa si ese secreto salió.
+- **Preguntas**: aparecen a medida que encontrás datos. Le hablás a una Sofía por vez, y cada pregunta nueva gasta una acción (6 en la primera ronda, 5 en la segunda). Investigar durante una ronda también gasta.
+- **Libreta (Tab)**: lo que encontraste (clic para marcarlo como dudoso) y las respuestas de cada Sofía lado a lado.
+- **Decisión al amanecer, 4 finales** y la libreta revelada: qué Sofía era la copia, qué fuentes estaban mal y cuál era el secreto.
 
 ## Cómo abrirlo
 
@@ -36,33 +38,44 @@ El proyecto trae el paquete URP. Si en **Project Settings > Graphics** no hay un
 | Mouse | Mirar |
 | Shift | Caminar rápido |
 | Ctrl o C | Agacharse |
-| E | Usar / cerrar hoja |
-| Esc | Cerrar hoja, ventana o computadora |
+| E | Usar / cerrar hoja / seguir diálogo |
+| Espacio | Seguir diálogo |
+| Tab | Libreta |
+| F | Linterna |
+| Esc | Cerrar hoja, ventana, computadora o charla |
+| F2 | (Para probar) saltar a la escena siguiente |
 
 En el editor, Esc suelta el mouse. Hacé clic en la ventana de juego para volver a capturarlo.
 
-## Qué probar en la escena
+## Cómo se juega la noche (versión de prueba)
 
-- Arrancás en el living mirando un **cubo rojo**: con E se abre una hoja de prueba.
-- Al lado de la puerta de entrada: un **post-it** y un **interruptor de luz**.
-- Cocina: una **lista de compras** sobre la mesa, un **post-it** en la heladera y el **termo**.
-- Escritorio (al norte, a la derecha): la **computadora**.
-- Baño: el **espejo**.
-- Saliendo por la puerta trasera (este) está el **galpón**, con el **auto** y el **tablero de luz** (apagón).
-- Dos cápsulas son las Sofías de prueba. El cuarto de huéspedes está cerrado con llave como ejemplo.
+1. **La llegada**: Sofía (buzo gris) está en la cocina. Hablale.
+2. **El segundo golpe**: a los pocos segundos golpean. Abrí la puerta de entrada y hablale a la Sofía de la manta.
+3. **Recordar**: quedan encerradas en el dormitorio y en el cuarto de huéspedes. Revisá la casa: computadora (escritorio), calendario y post-its (cocina), ticket (mesada), celular (mesa de luz del dormitorio).
+4. **Primera ronda**: entrá a un cuarto y hablale a una. Ahí empiezan las preguntas y las acciones.
+5. **El apagón**: se corta la luz. Andá al galpón (puerta trasera, al este) y subí la térmica. Revisá la guantera del auto.
+6. **Segunda ronda**: más preguntas. Compará en la libreta.
+7. **El amanecer**: elegís a quién dejar afuera y ves el final.
+
+Para probar rápido, F2 salta a la escena siguiente. En `Data/Ejemplos/Noche/NightConfig` podés fijar quién es la copia (`Random Copy` apagado) o una semilla para repetir siempre el mismo sorteo. En la consola se ve qué salió en cada partida.
 
 ## Estructura del código
 
 ```
 Assets/_Game/
   Scripts/
-    Core/         GameInput (teclas), PlayerControlLock (frena al jugador cuando hay UI), ClueLog (pistas descubiertas)
+    Core/         GameInput (teclas), PlayerControlLock (frena al jugador cuando hay UI), ClueLog (datos encontrados),
+                  Notebook (respuestas y datos dudosos)
     Player/       FirstPersonController
     Interaction/  Interactable (base), PlayerInteractor (rayo + E) y los objetos: Documento, Computadora, Mensaje, Puerta, Interruptor
-    Data/         ScriptableObjects: ClueData (pista), DocumentData (hoja/post-it), ComputerData (apps y entradas)
-    UI/           DocumentViewer, ComputerScreen, InteractionPromptUI, ScreenMessage, UIPanelAnimator, UIFactory
+    Data/         ScriptableObjects: ClueData (dato de la casa), DocumentData, ComputerData, QuestionData,
+                  LayeredClueData (pista en capas), SecretData, NightScript (guion), NightConfig (reglas)
+    Night/        NightDirector (las 7 escenas), NightRun (sorteo y respuestas), SofiaCharacter, ClueAvailability
+    UI/           DocumentViewer, ComputerScreen, DialogueScreen, NotebookUI, DecisionScreen, EndingScreen,
+                  NightHUD, ScreenFader, InteractionPromptUI, ScreenMessage, UIPanelAnimator, UIFactory
   Editor/
     PrototypeSceneBuilder.cs  arma la escena de prueba (menú 2 Girls)
+    PrototypeSampleData.cs    todo el contenido de ejemplo (textos, pistas, preguntas, guion)
 ```
 
 ### Cómo sumar cosas nuevas
@@ -71,7 +84,15 @@ Assets/_Game/
 1. Clic derecho en Project: **Create > 2 Girls > Documento**. Escribí título y texto, y elegí Hoja o PostIt.
 2. A cualquier objeto con collider agregale el componente **DocumentInteractable** y arrastrá el documento.
 
-**Una pista:** **Create > 2 Girls > Pista**. Se puede poner en un documento, en una entrada de la computadora o en el campo "Clue On Use" de cualquier interactuable. Cuando el jugador la encuentra queda en `ClueLog`.
+**Una pregunta:** **Create > 2 Girls > Pregunta**. Escribí la respuesta de la verdadera y la de la copia, y en "Unlocked By" poné qué datos la hacen aparecer. Después agregala a la lista `Questions` de `NightConfig`.
+
+**Una pista en capas nueva:** **Create > 2 Girls > Pista en capas**. Poné sus fuentes, la fuente engañosa (y su versión alternativa si querés que se sortee), y agregala a `Layer Pool` de `NightConfig`. Las preguntas de esa pista llevan la pista en el campo `Layer`. Los objetos de la casa que muestran un dato que no siempre está llevan el componente **ClueAvailability**.
+
+**Un secreto nuevo:** **Create > 2 Girls > Secreto de la verdadera**, con sus mentiras (pregunta + respuesta) y su evidencia. Agregalo a `Secret Pool`.
+
+**El guion** (lo que dicen en la llegada, el golpe, el amanecer y los finales) está en `Data/Ejemplos/Noche/Guion_Noche`.
+
+**Un dato (pista) de la casa:** **Create > 2 Girls > Pista (dato de la casa)**. Marcá `Reliable` si la fuente dice la verdad. Se puede poner en un documento, en una entrada de la computadora o en el campo "Clue On Use" de cualquier interactuable. Cuando el jugador la encuentra queda en `ClueLog`.
 
 **Contenido de la computadora:** abrí `Data/Ejemplos/Computer_Novio` y agregá apps o entradas desde el Inspector.
 
@@ -87,10 +108,10 @@ public class CalendarInteractable : Interactable
 }
 ```
 
-## Próximos pasos (según el diseño)
+## Próximos pasos
 
-- Libreta (Tab) leyendo de `ClueLog`, con dos columnas.
-- Desbloqueo de preguntas a partir de pistas y conversación de prueba con una Sofía.
-- Computadora: búsqueda por palabra, carpetas con contraseña, chats con burbujas.
-- Pasar los textos de UI a TextMeshPro y los paneles a prefabs.
-- Sonido (pasos, lluvia en la chapa, puertas).
+- Más contenido: llegar a unas 12 pistas en capas y 4 secretos, como pide el diseño.
+- Mirar de cerca (clic derecho) para ver manos, cara y ropa.
+- Computadora: búsqueda por palabra y carpetas con contraseña.
+- Visuales, luz, tormenta y sonido. Modelos de Sofía y cinemáticas de los finales.
+- Pasar la UI a TextMeshPro y prefabs.

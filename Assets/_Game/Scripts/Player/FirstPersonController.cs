@@ -57,6 +57,18 @@ namespace TwoGirls.Player
             playerCamera = cam;
         }
 
+        /// <summary>Mueve al jugador de golpe (por ejemplo, después de un fundido a negro).</summary>
+        public void Teleport(Vector3 position, float newYaw)
+        {
+            controller.enabled = false;
+            transform.position = position;
+            controller.enabled = true;
+            yaw = newYaw;
+            pitch = 0f;
+            planarVelocity = Vector3.zero;
+            verticalVelocity = 0f;
+        }
+
         void Awake()
         {
             controller = GetComponent<CharacterController>();
