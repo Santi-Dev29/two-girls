@@ -33,6 +33,9 @@ namespace TwoGirls.Data
         [TextArea(4, 20)]
         public string body;
 
+        [Tooltip("Imagen opcional (para la app Fotos). Se muestra arriba del texto.")]
+        public Texture2D image;
+
         [Tooltip("Pista que se descubre al abrir esta entrada (opcional).")]
         public ClueData clue;
     }

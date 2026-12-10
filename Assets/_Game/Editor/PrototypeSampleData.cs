@@ -89,7 +89,7 @@ namespace TwoGirls.EditorTools
             var pharmacy = Clue("Clue_Secreto_Farmacia", "farmacia", "Mail de la farmacia del pueblo",
                 "Para Sofía: \"Tu pedido está listo para retirar\". Hoy, 18:55.");
             s.clueRing = Clue("Clue_Secreto_Anillo", "anillo_guantera", "El anillo en la guantera",
-                "El anillo de Sofía estaba en la guantera del auto.");
+                "El anillo de Sofía estaba en la guantera de la camioneta.");
 
             // ───────────── Documentos ─────────────
             s.testCube = Doc("Doc_CuboDePrueba", "Hoja de prueba",
@@ -153,10 +153,10 @@ namespace TwoGirls.EditorTools
                         name = "Fotos", color = new Color(0.75f, 0.45f, 0.3f),
                         entries = new List<ComputerEntry>
                         {
-                            new ComputerEntry { title = "IMG_0412.jpg", clue = scarSelfie,
+                            new ComputerEntry { title = "IMG_0412.jpg", clue = scarSelfie, image = PlaceholderPhotos.Selfie(DataFolder),
                                 body = "[Acá va una foto]\nSofía sacándose una selfie en el espejo del baño, " +
                                        "con la mano DERECHA vendada." },
-                            new ComputerEntry { title = "Carpeta: Mar del Plata", clue = mdpPhotos,
+                            new ComputerEntry { title = "Carpeta: Mar del Plata", clue = mdpPhotos, image = PlaceholderPhotos.Beach(DataFolder),
                                 body = "[Acá van fotos]\nLa playa, la costanera, todos sonriendo." }
                         }
                     },
@@ -207,7 +207,7 @@ namespace TwoGirls.EditorTools
             var qHowArrived = LoadOrCreate<QuestionData>(DataFolder + "/Preguntas/Q_ComoLlegaste.asset", q =>
             {
                 q.id = "como_llegaste"; q.text = "¿Cómo llegaste?"; q.category = QuestionCategory.Hoy;
-                q.fixedAnswerBuzoGris = "En el auto, como siempre. Lo dejé en el galpón. ¿Por qué me preguntás eso?";
+                q.fixedAnswerBuzoGris = "En el auto. Lo dejé en la tranquera, no lo quise meter con todo ese barro. ¿Por qué me preguntás eso?";
                 q.fixedAnswerManta = "Se me quedó el auto en el puente. Caminé tres kilómetros bajo el agua. Mirame cómo estoy.";
             });
             var qToday = Question("Q_DondeEstuviste", "¿Dónde estuviste hoy?", QuestionCategory.Hoy, null,
@@ -251,7 +251,7 @@ namespace TwoGirls.EditorTools
             var secretRing = LoadOrCreate<SecretData>(DataFolder + "/Noche/Secret_Anillo.asset", x =>
             {
                 x.id = "anillo"; x.title = "Perdió el anillo";
-                x.explanation = "Se sacó el anillo en el auto y le da vergüenza decir que no sabe dónde lo dejó.";
+                x.explanation = "Se sacó el anillo en la camioneta y le da vergüenza decir que no sabe dónde lo dejó.";
                 x.lies = new List<SecretLie> { new SecretLie { question = qRing, answer = "Me lo saqué para lavar los platos. Está en la cocina." } };
                 x.evidence = new List<ClueData> { s.clueRing };
             });

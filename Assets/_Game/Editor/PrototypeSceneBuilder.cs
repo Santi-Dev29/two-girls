@@ -321,8 +321,10 @@ namespace TwoGirls.EditorTools
             computer.AddComponent<ComputerInteractable>().Configure(samples.computer, "Usar la computadora");
 
             // Galpón
-            var carBox = Box(interact, "Auto", new Vector3(21.3f, 0.7f, 5f), new Vector3(1.8f, 1.4f, 4.0f), car);
-            carBox.AddComponent<MessageInteractable>().Configure("Tocar el capó", "El capó está frío. Hace rato que nadie lo usa.");
+            // Tu camioneta (no el auto de Sofía, que según quién le creas está en el puente o en la tranquera).
+            var carBox = Box(interact, "Camioneta", new Vector3(21.3f, 0.7f, 5f), new Vector3(1.8f, 1.4f, 4.0f), car);
+            carBox.AddComponent<MessageInteractable>().Configure("Mirar la camioneta",
+                "Tu camioneta. Hace días que no la usás. El auto de Sofía no está acá.");
             var breaker = Box(interact, "Tablero_De_Luz", new Vector3(23.86f, 1.5f, 3f), new Vector3(0.06f, 0.4f, 0.3f), metal);
             lights.breaker = breaker.AddComponent<LightSwitchInteractable>();
             lights.breaker.Configure(lights.all.ToArray(), "Bajar la térmica", "Subir la térmica");
@@ -330,7 +332,7 @@ namespace TwoGirls.EditorTools
             // Guantera del auto (evidencia de un secreto: solo aparece si ese secreto salió en el sorteo)
             var glovebox = Box(interact, "Guantera", new Vector3(20.38f, 0.9f, 3.6f), new Vector3(0.04f, 0.2f, 0.4f), dark);
             var gloveMsg = glovebox.AddComponent<MessageInteractable>();
-            gloveMsg.Configure("Revisar la guantera", "En la guantera está el anillo de Sofía.");
+            gloveMsg.Configure("Revisar la guantera", "En la guantera de la camioneta está el anillo de Sofía.");
             gloveMsg.SetClue(samples.clueRing);
             glovebox.AddComponent<ClueAvailability>().Configure(samples.clueRing);
 
@@ -625,6 +627,16 @@ namespace TwoGirls.EditorTools
             var body = UIFactory.Text("Contenido", window.transform, "", 26, new Color(0.1f, 0.1f, 0.12f));
             UIFactory.Stretch(body.rectTransform, 390f, 24f, 30f, 76f);
 
+            var photoRt = UIFactory.Rect("Foto", window.transform);
+            photoRt.anchorMin = new Vector2(0f, 1f);
+            photoRt.anchorMax = new Vector2(0f, 1f);
+            photoRt.pivot = new Vector2(0f, 1f);
+            photoRt.anchoredPosition = new Vector2(390f, -66f);
+            photoRt.sizeDelta = new Vector2(330f, 330f);
+            var photo = photoRt.gameObject.AddComponent<RawImage>();
+            photo.raycastTarget = false;
+            photoRt.gameObject.SetActive(false);
+
             // Pantalla de arranque (animación al prender)
             var boot = UIFactory.Image("Arranque", screen.transform, Color.black);
             UIFactory.Stretch(boot.rectTransform);
@@ -636,7 +648,7 @@ namespace TwoGirls.EditorTools
             anim.Configure(monitor.rectTransform, Vector2.zero, 0.85f, 0f, 0.35f);
 
             host.gameObject.AddComponent<ComputerScreen>().Configure(anim, header, clock, power, icons,
-                window.gameObject, windowTitle, closeBtn, listRt, body, bootGroup);
+                window.gameObject, windowTitle, closeBtn, listRt, body, bootGroup, photo);
         }
 
         // ───────────────────────────── Helpers de construcción ─────────────────────────────

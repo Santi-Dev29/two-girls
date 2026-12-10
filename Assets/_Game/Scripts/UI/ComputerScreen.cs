@@ -29,6 +29,8 @@ namespace TwoGirls.UI
         [SerializeField] Button windowCloseButton;
         [SerializeField] RectTransform entryList;
         [SerializeField] Text entryBody;
+        [SerializeField] RawImage entryImage;
+        [SerializeField] float imageHeight = 330f;
 
         [Header("Arranque")]
         [SerializeField] CanvasGroup bootOverlay;
@@ -41,8 +43,10 @@ namespace TwoGirls.UI
         public bool IsOpen { get; private set; }
 
         public void Configure(UIPanelAnimator panelAnimator, Text header, Text clock, Button power, RectTransform icons,
-            GameObject appWindow, Text appTitle, Button appClose, RectTransform entries, Text body, CanvasGroup boot)
+            GameObject appWindow, Text appTitle, Button appClose, RectTransform entries, Text body, CanvasGroup boot,
+            RawImage image)
         {
+            entryImage = image;
             panel = panelAnimator;
             headerText = header;
             clockText = clock;
@@ -161,8 +165,26 @@ namespace TwoGirls.UI
             ShowEntry(entries[0]);
         }
 
+        float bodyTopOffset = float.NaN;
+
         void ShowEntry(ComputerEntry entry)
         {
+            // Si la entrada tiene foto, la mostramos arriba y bajamos el texto.
+            if (float.IsNaN(bodyTopOffset)) bodyTopOffset = entryBody.rectTransform.offsetMax.y;
+            bool hasImage = entry.image != null && entryImage != null;
+            if (entryImage != null)
+            {
+                entryImage.gameObject.SetActive(hasImage);
+                if (hasImage)
+                {
+                    entryImage.texture = entry.image;
+                    float aspect = (float)entry.image.width / entry.image.height;
+                    entryImage.rectTransform.sizeDelta = new Vector2(imageHeight * aspect, imageHeight);
+                }
+            }
+            var max = entryBody.rectTransform.offsetMax;
+            entryBody.rectTransform.offsetMax = new Vector2(max.x, bodyTopOffset - (hasImage ? imageHeight + 20f : 0f));
+
             entryBody.text = $"<b>{entry.title}</b>\n\n{entry.body}";
             if (entry.clue != null) ClueLog.Discover(entry.clue);
         }
