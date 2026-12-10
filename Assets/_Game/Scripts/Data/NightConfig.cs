@@ -22,6 +22,21 @@ namespace TwoGirls.Data
         [Tooltip("Pruebas físicas y pedidos de las Sofías.")]
         public List<TestData> tests = new List<TestData>();
 
+        [Tooltip("Marcas que traen las Sofías (vendas, raspones). Cada una recibe una distinta.")]
+        public List<MarkData> markPool = new List<MarkData>();
+
+        [Header("Que nada sea seguro")]
+        [Tooltip("Chance de que la copia use lo que aprendió en un tema que ya tocaste.")]
+        [Range(0f, 1f)] public float copyLearnChance = 0.8f;
+        [Tooltip("Chance base de que la verdadera responda nerviosa. Sube con el enojo.")]
+        [Range(0f, 1f)] public float realNervousChance = 0.15f;
+        [Tooltip("Cuánto sube esa chance por cada punto de enojo.")]
+        [Range(0f, 1f)] public float nervousPerAnger = 0.2f;
+        [Tooltip("Con este enojo ya no se deja probar.")]
+        public int angerToRefuse = 3;
+        [Tooltip("Chance de que la copia haya cambiado una fuente buena de alguna pista.")]
+        [Range(0f, 1f)] public float forgeChance = 0.6f;
+
         [Header("Acciones por ronda")]
         public int round1Actions = 6;
         public int round2Actions = 5;

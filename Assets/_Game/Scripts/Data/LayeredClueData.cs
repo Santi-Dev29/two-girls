@@ -25,6 +25,13 @@ namespace TwoGirls.Data
         [Tooltip("La otra versión de la fuente engañosa (opcional). Si está, se sortea cuál aparece.")]
         public ClueData misleadingSourceAlt;
 
+        [Header("Fuente tocada por la copia")]
+        [Tooltip("Una de las fuentes buenas que la copia pudo haber cambiado antes de que llegaras (estuvo en la casa).")]
+        public ClueData forgeableSource;
+
+        [Tooltip("La versión cambiada de esa fuente. En algunas partidas aparece esta en lugar de la buena.")]
+        public ClueData forgedSource;
+
         [TextArea(2, 5)]
         [Tooltip("Por qué esta pista no alcanza sola. Se muestra en la revelación final.")]
         public string whyNotEnough;
@@ -34,6 +41,7 @@ namespace TwoGirls.Data
             foreach (var c in sources) if (c != null) yield return c;
             if (misleadingSource != null) yield return misleadingSource;
             if (misleadingSourceAlt != null) yield return misleadingSourceAlt;
+            if (forgedSource != null) yield return forgedSource;
         }
     }
 }

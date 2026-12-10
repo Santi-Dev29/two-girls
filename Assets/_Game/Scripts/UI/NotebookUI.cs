@@ -153,7 +153,16 @@ namespace TwoGirls.UI
             {
                 sb.Append($"• <b>{layer.title}</b>");
                 if (!string.IsNullOrEmpty(layer.whyNotEnough)) sb.Append($": {layer.whyNotEnough}");
+                if (NightRun.IsForged(layer) && layer.forgedSource != null)
+                    sb.Append($" <color=#8B0000>La copia había cambiado \"{layer.forgedSource.title}\" antes de que llegaras.</color>");
                 sb.Append('\n');
+            }
+            foreach (var who in new[] { SofiaId.BuzoGris, SofiaId.Manta })
+            {
+                var mark = NightRun.MarkOf(who);
+                if (mark == null) continue;
+                string role = NightRun.Copy == who ? "la copia" : "la verdadera";
+                sb.Append($"• <b>La marca de {role}:</b> {mark.description}\n");
             }
             if (NightRun.Secret != null)
                 sb.Append($"• <b>El secreto de la verdadera:</b> {NightRun.Secret.title}. {NightRun.Secret.explanation}\n");

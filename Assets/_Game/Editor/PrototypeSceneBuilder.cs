@@ -46,6 +46,7 @@ namespace TwoGirls.EditorTools
             EnsureFolder(MaterialsFolder);
             EnsureFolder(DataFolder);
             materials.Clear();
+            meshes.Clear();
 
             var samples = CreateSampleData();
 
@@ -379,6 +380,10 @@ namespace TwoGirls.EditorTools
             var calendar = Box(interact, "Calendario", new Vector3(8.5f, 1.5f, 4.885f), new Vector3(0.35f, 0.45f, 0.01f), paper);
             calendar.AddComponent<DocumentInteractable>().Configure(samples.calendar, "Leer el calendario");
             calendar.AddComponent<ClueAvailability>().Configure(samples.calendar.clue);
+            // La versión que la copia pudo haber tocado: en cada partida aparece una de las dos.
+            var calendarForged = Box(interact, "Calendario_Tocado", new Vector3(8.5f, 1.5f, 4.885f), new Vector3(0.35f, 0.45f, 0.01f), paper);
+            calendarForged.AddComponent<DocumentInteractable>().Configure(samples.calendarForged, "Leer el calendario");
+            calendarForged.AddComponent<ClueAvailability>().Configure(samples.calendarForged.clue);
 
             // Ticket de hoy sobre la mesada
             var ticket = Box(interact, "Ticket", new Vector3(13.5f, 0.905f, 1.6f), new Vector3(0.08f, 0.005f, 0.15f), paper);
@@ -456,14 +461,9 @@ namespace TwoGirls.EditorTools
             var night = new GameObject("Noche").transform;
             night.SetParent(level, false);
 
-            var gray = Mat("Sofia_BuzoGris", new Color(0.55f, 0.55f, 0.57f));
-            var plaid = Mat("Sofia_Manta", new Color(0.5f, 0.2f, 0.18f));
-
-            // Las dos Sofías (cápsulas provisorias). El director las mueve según la escena.
-            var buzo = Capsule(night, "Sofia_BuzoGris", new Vector3(12f, 0.85f, 1.2f), gray).AddComponent<SofiaCharacter>();
-            buzo.Configure(SofiaId.BuzoGris);
-            var manta = Capsule(night, "Sofia_Manta", new Vector3(3.5f, 0.85f, -1.3f), plaid).AddComponent<SofiaCharacter>();
-            manta.Configure(SofiaId.Manta);
+            // Las dos Sofías: el mismo modelo low poly, con distinta ropa. El director las mueve según la escena.
+            var buzo = SofiaBody(night, "Sofia_BuzoGris", new Vector3(12f, 0.85f, 1.2f), SofiaId.BuzoGris, GirlLook.BuzoGris());
+            var manta = SofiaBody(night, "Sofia_Manta", new Vector3(3.5f, 0.85f, -1.3f), SofiaId.Manta, GirlLook.Manta());
 
             // Puntos donde se paran en cada momento (se pueden mover en el editor).
             var points = new GameObject("Puntos").transform;

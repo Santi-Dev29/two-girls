@@ -16,7 +16,7 @@ namespace TwoGirls.EditorTools
         class Samples
         {
             public DocumentData testCube, shoppingList, postItKey, postItFridge;
-            public DocumentData calendar, ticket, postItCoffeeHates, postItCoffeeLoves, phone, neighbourNote;
+            public DocumentData calendar, calendarForged, ticket, postItCoffeeHates, postItCoffeeLoves, phone, neighbourNote;
             public ClueData clueRing;
             public ComputerData computer;
             public NightConfig nightConfig;
@@ -80,6 +80,45 @@ namespace TwoGirls.EditorTools
                 t.copyReaction = copy;
             });
 
+        /// <summary>
+        /// Lo que hace que nada sea seguro: tema (la copia aprende por tema), lo que dice la copia cuando ya aprendió
+        /// y lo que dice la verdadera cuando está nerviosa. Solo se completa si el asset todavía no lo tiene.
+        /// </summary>
+        static QuestionData Doubt(QuestionData q, string topic, string copyLearned, string realNervous)
+        {
+            if (!string.IsNullOrEmpty(q.topic)) return q;
+            q.topic = topic;
+            q.copyLearnedAnswer = copyLearned;
+            q.realNervousAnswer = realNervous;
+            EditorUtility.SetDirty(q);
+            return q;
+        }
+
+        static TestData Doubt(TestData t, string topic, int offense, string copyLearned, string realNervous)
+        {
+            if (!string.IsNullOrEmpty(t.topic)) return t;
+            t.topic = topic;
+            t.offense = offense;
+            t.copyLearnedReaction = copyLearned;
+            t.realNervousReaction = realNervous;
+            EditorUtility.SetDirty(t);
+            return t;
+        }
+
+        static MarkData Mark(string file, string description, string real, string copy, HandSide bandage, bool scratch,
+            string hidesTopic = null, string covered = null) =>
+            LoadOrCreate<MarkData>($"{DataFolder}/Noche/{file}.asset", m =>
+            {
+                m.id = file;
+                m.description = description;
+                m.explanationReal = real;
+                m.explanationCopy = copy;
+                m.bandage = bandage;
+                m.scratchOnCheek = scratch;
+                m.hidesTopic = hidesTopic;
+                m.coveredLine = covered;
+            });
+
         static Samples CreateSampleData()
         {
             EnsureFolder(DataFolder + "/Pistas");
@@ -97,16 +136,22 @@ namespace TwoGirls.EditorTools
                 "Con tu letra, pegado en la heladera.", reliable: false);
             var cafeChat = Clue("Clue_Cafe_Chat", "cafe_chat", "Chat de marzo: dejó el café",
                 "\"Dejé el café, me mata el estómago.\" \"¿Del todo?\" \"Bueno... casi.\"");
+            var cafeChatForged = Clue("Clue_Cafe_ChatTocado", "cafe_chat_tocado", "Chat de marzo: dejó el café del todo",
+                "\"Dejé el café del todo. Ni el olor lo soporto.\" El mensaje dice (editado).", reliable: false);
             var ticket = Clue("Clue_Ticket", "ticket_hoy", "Ticket del almacén, hoy 19:40",
                 "Yerba, pan, velas, pilas... y un paquete de café.");
 
             var scarSelfie = Clue("Clue_Cicatriz_Selfie", "cicatriz_selfie", "Selfie con la mano vendada",
                 "En la foto, la venda está en la mano derecha. Es una selfie en el espejo.", reliable: false);
+            var scarCalendarForged = Clue("Clue_Cicatriz_CalendarioTocado", "cicatriz_calendario_tocado", "Calendario: \"Guardia, corte mano der.\"",
+                "Parece la letra de Sofía. La birome es más oscura que en las otras fechas.", reliable: false);
             var scarCalendar = Clue("Clue_Cicatriz_Calendario", "cicatriz_calendario", "Calendario: \"Guardia, corte mano izq.\"",
                 "Anotado con la letra de Sofía, hace dos meses.");
 
             var mdpChat = Clue("Clue_MDP_Chat", "mdp_chat", "Chat: la última noche en Mar del Plata",
                 "\"La última noche fue horrible. Perdón por lo que te dije.\"");
+            var mdpChatForged = Clue("Clue_MDP_ChatTocado", "mdp_chat_tocado", "Chat: la última noche en Mar del Plata",
+                "\"La última noche fue horrible. Pero ya lo hablamos, ya está. Te amo.\" El último mensaje dice (editado).", reliable: false);
             var mdpPhotos = Clue("Clue_MDP_Fotos", "mdp_fotos", "Fotos de Mar del Plata",
                 "La playa, la costanera, todos sonriendo. Nada raro.", reliable: false);
 
@@ -142,12 +187,18 @@ namespace TwoGirls.EditorTools
             s.calendar = Doc("Doc_Calendario", "Calendario de la heladera",
                 "Martes 3 — Guardia, corte mano izq. (5 puntos)\nJueves 12 — Cumple de tu mamá\n" +
                 "Sábado 14 — ¿Asado con los chicos?\nLunes 23 — Pagar la luz", PaperStyle.Hoja, scarCalendar);
+            s.calendarForged = Doc("Doc_Calendario_Tocado", "Calendario de la heladera",
+                "Martes 3 — Guardia, corte mano der. (5 puntos)\nJueves 12 — Cumple de tu mamá\n" +
+                "Sábado 14 — ¿Asado con los chicos?\nLunes 23 — Pagar la luz\n\n(La primera línea está escrita con otra birome.)",
+                PaperStyle.Hoja, scarCalendarForged);
             s.ticket = Doc("Doc_Ticket", "Almacén Don Pedro — 19:40",
                 "Yerba 1 kg\nPan\nVelas x6\nPilas AA x4\nCafé molido 250 g\n\nTOTAL $ 18.450", PaperStyle.Hoja, ticket);
             s.neighbourNote = Doc("Doc_NotaVecino", "Nota de Ramón, el vecino",
                 "Si un día vuelve alguien de tu casa y no estás seguro, acordate de esto:\n\n" +
                 "Lo que vio por la ventana, lo sabe. Lo que no vio, lo inventa.\n\n" +
-                "Preguntale lo que pasó adentro, a oscuras, sin nadie mirando. — R.", PaperStyle.Hoja, ruleNote);
+                "Preguntale lo que pasó adentro, a oscuras, sin nadie mirando.\n\n" +
+                "Y ojo: aprende rápido. Lo que le preguntás a una, la otra ya lo escuchó. Y si estuvo adentro antes que vos, " +
+                "no le creas ni a tu propia letra. — R.", PaperStyle.Hoja, ruleNote);
             s.phone = Doc("Doc_Celular", "Tu celular: audios de Sofía",
                 "Audio (0:12): \"Gordo, comprá pan si pasás.\"\n\nAudio (0:40): (tararea una canción) \"...¿me escuchás, Gordo?\"\n\n" +
                 "Audio (0:05): \"Te quiero. Chau.\"", PaperStyle.Hoja, nicknameAudio);
@@ -166,6 +217,10 @@ namespace TwoGirls.EditorTools
                         {
                             new ComputerEntry { title = "Sofía · marzo", clue = cafeChat,
                                 body = "Sofía: dejé el café, me mata el estómago\nVos: ¿del todo?\nSofía: bueno... casi jaja" },
+                            new ComputerEntry { title = "Sofía · marzo", clue = cafeChatForged,
+                                body = "Sofía: dejé el café del todo. ni el olor lo soporto (editado)\nVos: ¿del todo?\nSofía: del todo" },
+                            new ComputerEntry { title = "Sofía · Mar del Plata", clue = mdpChatForged,
+                                body = "Sofía: la última noche fue horrible\nSofía: pero ya lo hablamos, ya está. te amo (editado)\nVos: ..." },
                             new ComputerEntry { title = "Sofía · Mar del Plata", clue = mdpChat,
                                 body = "Sofía: la última noche fue horrible\nSofía: perdón por lo que te dije\nVos: ...\n" +
                                        "Sofía: no lo hablemos por acá" }
@@ -188,10 +243,10 @@ namespace TwoGirls.EditorTools
                         name = "Fotos", color = new Color(0.75f, 0.45f, 0.3f),
                         entries = new List<ComputerEntry>
                         {
-                            new ComputerEntry { title = "IMG_0412.jpg", clue = scarSelfie, image = PlaceholderPhotos.Selfie(DataFolder),
+                            new ComputerEntry { title = "IMG_0412.jpg", clue = scarSelfie, image = PhotoSelfie(),
                                 body = "[Acá va una foto]\nSofía sacándose una selfie en el espejo del baño, " +
                                        "con la mano DERECHA vendada." },
-                            new ComputerEntry { title = "Carpeta: Mar del Plata", clue = mdpPhotos, image = PlaceholderPhotos.Beach(DataFolder),
+                            new ComputerEntry { title = "Carpeta: Mar del Plata", clue = mdpPhotos, image = PhotoBeach(),
                                 body = "[Acá van fotos]\nLa playa, la costanera, todos sonriendo." }
                         }
                     },
@@ -215,20 +270,26 @@ namespace TwoGirls.EditorTools
                 l.sources = new List<ClueData> { cafeChat };
                 l.misleadingSource = cafePostItHates;
                 l.misleadingSourceAlt = cafePostItLoves;
-                l.whyNotEnough = "La copia repite el post-it, que estaba mal. Si solo leíste el post-it, la que parece mentir es la verdadera.";
+                l.forgeableSource = cafeChat;
+                l.forgedSource = cafeChatForged;
+                l.whyNotEnough = "La copia repite el post-it, que estaba mal. Si solo leíste el post-it, la que parece mentir es la verdadera. Y el chat se puede editar.";
             });
             var layerScar = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_Cicatriz.asset", l =>
             {
                 l.id = "cicatriz"; l.title = "La cicatriz";
                 l.sources = new List<ClueData> { scarCalendar };
                 l.misleadingSource = scarSelfie;
-                l.whyNotEnough = "La selfie está espejada. Con la foto sola, la copia parece la verdadera.";
+                l.forgeableSource = scarCalendar;
+                l.forgedSource = scarCalendarForged;
+                l.whyNotEnough = "La selfie está espejada. Con la foto sola, la copia parece la verdadera. Y una venda nueva puede tapar la mano.";
             });
             var layerTrip = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_MarDelPlata.asset", l =>
             {
                 l.id = "mar_del_plata"; l.title = "Mar del Plata";
                 l.sources = new List<ClueData> { mdpChat };
                 l.misleadingSource = mdpPhotos;
+                l.forgeableSource = mdpChat;
+                l.forgedSource = mdpChatForged;
                 l.whyNotEnough = "Las dos evitan el tema. La diferencia está en el detalle, y la verdadera además miente un poco.";
             });
             var layerNickname = LoadOrCreate<LayeredClueData>(DataFolder + "/Noche/Layer_Apodo.asset", l =>
@@ -275,6 +336,26 @@ namespace TwoGirls.EditorTools
                 "La tenés vos. En el bolsillo. Como siempre.",
                 "La tenés vos. En el bolsillo. Como siempre.");
 
+            // Lo que hace que ninguna respuesta decida sola.
+            Doubt(qToday, "hoy",
+                "En el almacén, cargué nafta y me vine. Nada más.",
+                "Salí a las seis y algo. Almacén. Volví. ¿Querés el ticket también?");
+            Doubt(qCoffee, "cafe",
+                "Lo dejé, bueno... casi. No me mires así.",
+                "¿Café? No sé, no quiero nada. Dejame tranquila.");
+            Doubt(qHand, "mano",
+                "Esta, la izquierda. Está medio tapada, me raspé viniendo.",
+                "¿Otra vez con la mano? (Te muestra la derecha sin pensar, y después la cambia.) Esta. La izquierda.");
+            Doubt(qTrip, "mdp",
+                "No quiero hablar de eso ahora. Nos peleamos. Dijiste cosas feas.",
+                "Nos peleamos, pero ya está. Ya lo hablamos.");
+            Doubt(qNickname, "apodo",
+                "...Gordo. Te digo Gordo. ¿Contento?",
+                "Gordo. Siempre te digo Gordo, Gordo.");
+            Doubt(qLastNight, "anoche",
+                "Que tenías miedo de olvidarte de mí. Que te lo recuerde.",
+                "No sé... que me querías. No me acuerdo, estoy temblando.");
+
             // ───────────── Pruebas (Probar) ─────────────
             var tMate = Test("Test_Mate", "Cebarle un mate (con café escondido en la yerba)", layerCoffee,
                 "Toma un sorbo, frunce la cara. \"¿Le pusiste café? ...Bueno, está rico igual. No le digas a nadie.\"",
@@ -296,6 +377,23 @@ namespace TwoGirls.EditorTools
                 "Su mano ahora está tibia. Te aprieta fuerte y no te suelta.",
                 "Su mano sigue igual de fría que antes. No aprieta.",
                 null, true, "Está helada, como la tuya. Las dos vinieron bajo la lluvia.");
+            // Probar es acusar: cada prueba la enoja (offense) y la copia aprende el tema.
+            Doubt(tMate, "cafe", 1,
+                "Toma un sorbo y frunce la cara. \"¿Le pusiste café? ...Está rico igual.\"",
+                "Toma sin mirarte, sin cambiar la cara. \"Rico.\"");
+            Doubt(tSong, "cancion", 1,
+                "Tararea despacio. Desafina una vez y se ríe.",
+                "Tararea rápido y perfecto, como para sacárselo de encima.");
+            Doubt(tMirror, "espejo", 2,
+                "No quiere mirarse. Cuando por fin se mira, se tapa la cara.",
+                "Se mira sin expresión y se acomoda el pelo. \"¿Ya está? ¿Contento?\"");
+            Doubt(tPhoto, "mdp", 1,
+                "\"Esa tarde ya estábamos peleados... hacía un frío.\"",
+                "\"La playa. Estamos todos sonriendo. Pasá la foto.\"");
+            Doubt(tHand, "mano", 2,
+                "Su mano ahora está tibia. Demasiado: como si la hubiera tenido contra la estufa.",
+                "Sigue helada. Tiembla y no te aprieta. \"Tengo miedo, ¿no ves?\"");
+
             var rWater = Request("Req_Agua", "Llevarle un vaso de agua", "¿Me traés agua, por favor?",
                 "Toma de a sorbitos chiquitos. \"Perdón, tengo el estómago revuelto desde la tarde.\"",
                 "Se toma el vaso entero de un trago, sin respirar.");
@@ -305,6 +403,24 @@ namespace TwoGirls.EditorTools
             var rTalk = Request("Req_Hablar", "Escucharla a solas", "Tengo que decirte algo, pero a vos solo.",
                 "Te habla en voz baja: \"Hoy no te dije todo. Mañana te cuento, te lo juro.\"",
                 "Te habla en voz baja: \"Echala ya. Antes de que amanezca. Por favor, Gordo.\"");
+
+            // ───────────── Marcas (cada una trae una distinta) ─────────────
+            var mBandageLeft = Mark("Mark_VendaIzquierda", "Tiene una venda nueva en la mano izquierda, todavía blanca.",
+                "\"Me corté con el alambre de la tranquera, al abrirla. No es nada.\"",
+                "\"El alambre de la tranquera. Me enganché al abrirla, ¿podés creer?\"",
+                HandSide.Izquierda, false, "mano", "Esconde la mano vendada contra el pecho. \"Me duele, Gordo. Ahora no.\"");
+            var mBandageRight = Mark("Mark_VendaDerecha", "Tiene una venda nueva en la mano derecha, mal atada.",
+                "\"Me quemé con el escape del auto. Me apoyé sin mirar.\"",
+                "\"Con el caño de escape. Me apoyé sin querer, estaba todo oscuro.\"",
+                HandSide.Derecha, false, "mano", "Se agarra la mano vendada. \"No me toques la mano, por favor.\"");
+            var mScrape = Mark("Mark_Raspon", "Tiene un raspón en la mejilla y barro seco en el pelo.",
+                "\"Me resbalé en la tranquera. Me comí el barro entero.\"",
+                "\"Me caí llegando. La tranquera es un enchastre.\"",
+                HandSide.Ninguna, true);
+            var mScratch = Mark("Mark_Arañazo", "Tiene un arañazo fino en la mejilla. Como de una rama... o de una uña.",
+                "\"Una rama, en el camino. No se veía nada.\"",
+                "\"Una rama. Venía mirando el piso y me la comí.\"",
+                HandSide.Ninguna, true);
 
             // ───────────── Secretos de la verdadera ─────────────
             var secretPharmacy = LoadOrCreate<SecretData>(DataFolder + "/Noche/Secret_Farmacia.asset", x =>
@@ -398,7 +514,7 @@ namespace TwoGirls.EditorTools
                     new EndingText { type = EndingType.LaManana, title = "La mañana",
                         text = "Desayuno al sol. Sofía tararea la canción bien y te dice Gordo.\n\nPor la ventana, en el campo, una figura quieta que ya no tiene su cara." },
                     new EndingText { type = EndingType.LaQueSeQuedo, title = "La que se quedó",
-                        text = "Desayuno perfecto, demasiado perfecto. Repite frases textuales de los chats viejos.\n\nTe ceba un mate. Su mano tiene la cicatriz del lado equivocado.\n\nAfuera, en el barro, unas huellas se alejan hacia el puente." },
+                        text = "Desayuno perfecto, demasiado perfecto. Repite frases textuales de los chats viejos.\n\nTe ceba un mate. Cuando se saca la venda, la cicatriz está del lado equivocado.\n\nAfuera, en el barro, unas huellas se alejan hacia el puente." },
                     new EndingText { type = EndingType.Nadie, title = "Nadie",
                         text = "Amanecés solo. La casa está en silencio.\n\nA la noche, alguien golpea la puerta con la voz de Sofía." },
                     new EndingText { type = EndingType.LasDos, title = "Las dos",
@@ -418,6 +534,7 @@ namespace TwoGirls.EditorTools
                 n.round2Actions = 5;
                 n.lastHourActions = 3;
                 n.tests = new List<TestData> { tMate, tSong, tMirror, tPhoto, tHand, rWater, rTowel, rTalk };
+                n.markPool = new List<MarkData> { mBandageLeft, mBandageRight, mScrape, mScratch };
             });
 
             AssetDatabase.SaveAssets();

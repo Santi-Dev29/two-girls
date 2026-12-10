@@ -23,10 +23,24 @@ namespace TwoGirls.Data
         [Tooltip("Si pertenece a una pista en capas, solo aparece cuando esa pista está en juego.")]
         public LayeredClueData layer;
 
+        [Tooltip("Tema (ej: mano, cafe). La copia aprende por tema, y las marcas tapan temas.")]
+        public string topic;
+
+        [Tooltip("Cuánto la ofende (probar es acusar). Con 3 de enojo ya no se deja probar más.")]
+        [Range(0, 3)] public int offense = 1;
+
         [Header("Reacciones")]
         [TextArea(2, 6)] public string realReaction;
         [TextArea(2, 6)] public string copyReaction;
         [TextArea(2, 6)] public string copyReactionIfFlipped;
+
+        [TextArea(2, 6)]
+        [Tooltip("Cómo reacciona la copia cuando ya aprendió el tema. Vacío = igual que la verdadera.")]
+        public string copyLearnedReaction;
+
+        [TextArea(2, 6)]
+        [Tooltip("Cómo reacciona la verdadera cuando está nerviosa u ofendida. Parece sospechoso. Vacío = nunca.")]
+        public string realNervousReaction;
 
         [Header("Prueba en dos pasos (ej: la mano)")]
         [Tooltip("La primera vez las dos reaccionan igual; hay que repetirla en otra ronda para ver la diferencia.")]

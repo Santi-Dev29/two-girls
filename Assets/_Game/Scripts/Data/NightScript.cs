@@ -113,6 +113,14 @@ namespace TwoGirls.Data
         [Tooltip("Usá {nombre} para el nombre de la Sofía. Ej: {nombre} golpea la puerta.")]
         public List<string> ambient = new List<string>();
 
+        [Header("Probar es acusar")]
+        [Tooltip("Lo que dice cuando ya no se deja probar.")]
+        public string refusal = "\"No. Basta. No soy un experimento, Gordo.\" Se da vuelta y no te mira más.";
+        [Tooltip("Cómo está según el enojo (0, 1, 2, 3...).")]
+        public List<string> angerStates = new List<string> { "tranquila", "incómoda", "ofendida", "no te quiere ni mirar" };
+        [Tooltip("Lo que se le escapa cuando la atendés (baja el enojo).")]
+        public string calmedDown = "Se le afloja un poco la cara.";
+
         [Header("Finales")]
         public List<EndingText> endings = new List<EndingText>();
 

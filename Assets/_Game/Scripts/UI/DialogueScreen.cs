@@ -133,7 +133,7 @@ namespace TwoGirls.UI
             openedFrame = Time.frameCount;
             PlayerControlLock.Lock(this, showCursor: true);
 
-            headerText.text = NameOf(who);
+            UpdateHeader();
             answerSpeaker.text = "";
             answerText.text = "<i>¿Qué le preguntás?</i>";
             RebuildQuestionList();
@@ -190,12 +190,43 @@ namespace TwoGirls.UI
                 return;
             }
 
+            // Probar es acusar: si ya está muy enojada, no se deja (y no gastás la acción).
+            if (!t.isRequest && !NightRun.WillAcceptTests(currentSofia))
+            {
+                ShowResult($"<i>{t.text}</i>", NightRun.Config.script != null ? NightRun.Config.script.refusal : "No se deja.");
+                return;
+            }
+
             if (!SpendAction()) return;
             string reaction = NightRun.ReactionFor(t, currentSofia, times);
             Notebook.Record(t, "Prueba: " + t.text, currentSofia, reaction, CurrentPhase);
             if (t.isRequest && NightDirector.Instance != null) NightDirector.Instance.ClearRequest(currentSofia, t);
 
+            if (t.isRequest && NightRun.Config.script != null) reaction += $"\n\n<i>{NightRun.Config.script.calmedDown}</i>";
             ShowResult($"<i>{t.text}</i>", reaction);
+        }
+
+        /// <summary>Mirarla de cerca: ves su marca y te la explica. No cuesta acción.</summary>
+        void LookCloser()
+        {
+            string text = NightRun.MarkExplanation(currentSofia);
+            if (string.IsNullOrEmpty(text)) return;
+            // Las marcas de las dos van en la misma fila de la libreta; usamos la config como "fuente" de esa fila.
+            if (!Notebook.HasDone(NightRun.Config, currentSofia))
+                Notebook.Record(NightRun.Config, "Su marca", currentSofia, text, CurrentPhase);
+            ShowResult("<i>La mirás de cerca.</i>", text);
+        }
+
+        void UpdateHeader()
+        {
+            string state = "";
+            var script = NightRun.Config != null ? NightRun.Config.script : null;
+            if (script != null && script.angerStates.Count > 0)
+            {
+                int anger = Mathf.Clamp(NightRun.AngerOf(currentSofia), 0, script.angerStates.Count - 1);
+                state = $"  <size=24><color=#B0A090>— {script.angerStates[anger]}</color></size>";
+            }
+            headerText.text = NameOf(currentSofia) + state;
         }
 
         /// <summary>Una prueba se hace una vez, salvo las de dos pasos, que se repiten en una ronda posterior.</summary>
@@ -224,6 +255,7 @@ namespace TwoGirls.UI
             typeRoutine = StartCoroutine(TypeText(answerText, text));
             RebuildQuestionList();
             UpdateActions();
+            UpdateHeader();
         }
 
         void UpdateActions()
@@ -250,6 +282,16 @@ namespace TwoGirls.UI
             var config = NightRun.Config;
             if (config == null) return;
 
+            // Mirarla de cerca (gratis)
+            if (NightRun.MarkOf(currentSofia) != null)
+            {
+                bool looked = Notebook.HasDone(config, currentSofia);
+                var look = UIFactory.Button("Mirar", questionList,
+                    looked ? "<color=#999999>Mirarla de cerca  (ya la miraste)</color>" : "Mirarla de cerca  <color=#B0A090>(no gasta acción)</color>",
+                    new Color(0.4f, 0.5f, 0.6f, 0.2f), TextLight, 24, LookCloser, TextAnchor.MiddleLeft);
+                UIFactory.FitButtonToText(look, 10, 56f);
+            }
+
             // Pruebas (y pedidos de esta Sofía)
             var director = NightDirector.Instance;
             var tests = config.tests.Where(t => NightRun.IsTestUnlocked(t) &&
@@ -263,7 +305,12 @@ namespace TwoGirls.UI
                     var previous = Notebook.Get(t, currentSofia);
                     bool canTry = CanTryAgain(t, previous);
                     string label = t.isRequest ? $"{t.text}  <color=#E0B060>(te lo pidió)</color>" : t.text;
-                    if (!canTry)
+                    if (canTry && !t.isRequest && !NightRun.WillAcceptTests(currentSofia))
+                    {
+                        canTry = false;
+                        label = $"<color=#999999>{t.text}  (no se deja)</color>";
+                    }
+                    else if (!canTry)
                         label = t.twoSteps && previous.times == 1
                             ? $"<color=#999999>{t.text}  (repetila en otra ronda)</color>"
                             : $"<color=#999999>{t.text}  (ya lo hiciste)</color>";
